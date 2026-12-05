@@ -24,6 +24,9 @@ class genericpy_bdist_wheel(_bdist_wheel):
 
 cmdclass = {"bdist_wheel": genericpy_bdist_wheel}
 
+HIGHS_VERSION = "1.16.1"
+HIGHS_TAG = f"v{HIGHS_VERSION}"
+
 
 # cd to `HiGHS` directory and build highs
 # run:
@@ -45,11 +48,30 @@ def build_highs():
                 "--depth",
                 "1",
                 "--branch",
-                "v1.15.1",
+                HIGHS_TAG,
                 "https://github.com/ERGO-Code/HiGHS.git",
             ],
             cwd=this_directory,
             check=True,
+        )
+
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=highs_dir,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    tag = subprocess.run(
+        ["git", "rev-parse", "--verify", f"refs/tags/{HIGHS_TAG}^{{commit}}"],
+        cwd=highs_dir,
+        capture_output=True,
+        text=True,
+    )
+    if tag.returncode != 0 or head != tag.stdout.strip():
+        raise RuntimeError(
+            f"HiGHS checkout does not have {HIGHS_TAG} checked out; "
+            "use a checkout of the pinned release before building"
         )
 
     # build highs
@@ -163,7 +185,7 @@ with TemporaryDirectory() as temp_dir:
 
     setup(
         name="highsbox",
-        version="1.15.1",
+        version=HIGHS_VERSION,
         cmdclass=cmdclass,
         author="Yue Yang",
         author_email="metab0t@outlook.com",
