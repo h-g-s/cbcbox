@@ -27,9 +27,9 @@ jobs:
             arch: native
           - os: windows-latest
             arch: native
-          - os: macos-14-large
+          - os: macos-15-intel
             arch: native
-          - os: macos-14
+          - os: macos-15
             arch: native
 
     steps:
