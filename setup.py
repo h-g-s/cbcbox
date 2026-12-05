@@ -172,11 +172,8 @@ with TemporaryDirectory() as temp_dir:
     lib64dir = os.path.join(temp_dir, dist_name, "lib64")
     if os.path.exists(lib64dir):
         shutil.move(lib64dir, os.path.join(temp_dir, dist_name, "lib"))
-
-    # patch rpath
-    # if os.name != "nt":
-    #    executable_path = os.path.join(temp_dir, dist_name, "bin", "highs")
-    #    patch_rpath(executable_path)
+        if platform.system() == "Linux":
+            patch_rpath(os.path.join(temp_dir, dist_name, "bin", "highs"))
 
     for fname in ["__init__.py", "__main__.py"]:
         shutil.copy2(
