@@ -19,6 +19,7 @@ jobs:
     name: Build wheels on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
@@ -48,9 +49,7 @@ jobs:
             pip install patchelf
           CIBW_REPAIR_WHEEL_COMMAND_LINUX: ""
           CIBW_REPAIR_WHEEL_COMMAND_MACOS: ""
-          CIBW_TEST_COMMAND: >-
-            python -m highsbox --version &&
-            python -c "import importlib.metadata, subprocess, highsbox; assert subprocess.check_output([highsbox.highs_bin_path(), '--version'], text=True).startswith('HiGHS version ' + importlib.metadata.version('highsbox') + ' ')"
+          CIBW_TEST_COMMAND: 'python "{project}/.github/test_wheel.py"'
         with:
           package-dir: .
           output-dir: wheelhouse
