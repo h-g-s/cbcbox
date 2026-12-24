@@ -1,4 +1,5 @@
 import glob as _glob
+import importlib.util
 import multiprocessing
 import os
 import platform
@@ -11,6 +12,12 @@ import sys
 from setuptools import setup
 from wheel.bdist_wheel import bdist_wheel as _bdist_wheel
 
+_build_spec = importlib.util.spec_from_file_location(
+    "cbcbox_build", os.path.join(os.path.dirname(os.path.abspath(__file__)), "cbcbox_build.py")
+)
+_build_helpers = importlib.util.module_from_spec(_build_spec)
+_build_spec.loader.exec_module(_build_helpers)
+clone_source = _build_helpers.clone_source
 
 # ── Wheel customisation ───────────────────────────────────────────────────────
 
@@ -141,11 +148,7 @@ def clone_if_missing(name, url, branch="master", *, update_existing_branch=False
     if not os.path.exists(dest):
         # Use native git directly — avoids routing through MSYS2 where git
         # may not be on PATH, and avoids any path-conversion of the URL.
-        print(f">>> git clone --depth 1 --branch {branch} {url} {dest}", flush=True)
-        subprocess.run(
-            ["git", "clone", "--depth", "1", "--branch", branch, url, dest],
-            check=True,
-        )
+        clone_source(url, branch, dest)
     elif update_existing_branch:
         # Existing COIN-OR clones may still be on "next". Fetch the requested
         # branch and fast-forward it, without discarding local commits or edits.
