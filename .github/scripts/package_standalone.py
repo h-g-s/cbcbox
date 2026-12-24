@@ -33,16 +33,16 @@ def stage_wheel(wheel, root, variants, windows):
             if entry.is_dir() or len(parts) < 3 or parts[0] != "cbcbox":
                 continue
             _, variant, *relative = parts
-            if variant not in variants:
-                continue
             if ".." in relative or "\\" in entry.filename:
                 raise ValueError(f"Invalid wheel member: {entry.filename}")
-            if relative[0] not in {"bin", "include", "lib", "share"}:
+            if variant == "licenses":
+                target = root.joinpath("licenses", *relative)
+            elif variant in variants and relative[0] in {"bin", "include", "lib", "share"}:
+                if relative[:2] == ["lib", "cmake"]:
+                    continue  # Wheel CMake exports embed build-host paths.
+                target = root.joinpath(variants[variant], *relative)
+            else:
                 continue
-            if relative[:2] == ["lib", "cmake"]:
-                continue  # Wheel CMake exports embed build-host paths.
-
-            target = root.joinpath(variants[variant], *relative)
             target.parent.mkdir(parents=True, exist_ok=True)
             with source.open(entry) as src, target.open("wb") as dst:
                 shutil.copyfileobj(src, dst)
@@ -102,6 +102,8 @@ def main():
         root = work / archive_name
         root.mkdir()
         stage_wheel(wheels[0], root, variants, windows)
+        if not (root / "licenses" / "NOTICE.md").is_file():
+            raise RuntimeError(f"No third-party notices found in {wheels[0]}")
         shutil.copyfile(repo / "docs" / "standalone.md", root / "README.md")
         build_info = [f"Source wheel: {wheels[0].name}"]
         for key in ("GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"):

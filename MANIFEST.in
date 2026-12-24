@@ -1,1 +1,2 @@
 include cbcbox_build.py
+recursive-include licenses *.md *.txt

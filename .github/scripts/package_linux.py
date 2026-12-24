@@ -112,7 +112,8 @@ def main():
         spec.write_text(
             f"Name: cbcbox\nVersion: {version}\nRelease: {rpm_release}\n"
             "Summary: CBC mixed-integer optimization solver\n"
-            "License: EPL-2.0 AND BSD-3-Clause AND LGPL-2.1-or-later\n"
+            "License: EPL-2.0 AND BSD-3-Clause AND LGPL-2.1-or-later AND "
+            "(GPL-3.0-or-later WITH GCC-exception-3.1)\n"
             "URL: https://github.com/h-g-s/cbcbox\n"
             "AutoReqProv: no\nRequires: glibc >= 2.17, libgcc, libstdc++, zlib\n"
             "%global __os_install_post %{nil}\n"

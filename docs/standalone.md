@@ -76,5 +76,6 @@ tests and relocated archive smoke tests pass on all targets, the workflow
 attaches the five archives and four Linux packages to a draft release. The
 COIN-OR repositories are built from their moving `master` branches, so a
 cbcbox tag alone does not pin the dependency commits. Review compatibility,
-upstream source revisions, and third-party redistribution notices before
-publishing the draft.
+upstream source revisions, exact toolchain source packages, and third-party
+redistribution notices before publishing the draft. See `licenses/NOTICE.md`
+in the distribution.

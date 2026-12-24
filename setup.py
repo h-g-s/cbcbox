@@ -1,5 +1,6 @@
 import glob as _glob
 import importlib.util
+import json
 import multiprocessing
 import os
 import platform
@@ -76,6 +77,8 @@ COIN_REPOS = [
     ("Cgl",       "https://github.com/coin-or/Cgl.git"),
     ("Cbc",       "https://github.com/coin-or/Cbc.git"),
 ]
+_SOURCE_REVISIONS = {}
+_DIST_SOURCE_REVISIONS = {}
 
 # Shared libraries allowed by the manylinux2014 policy (PEP 599).
 # Anything NOT matching this pattern must be either linked statically
@@ -187,6 +190,7 @@ def clone_if_missing(name, url, branch="master", *, update_existing_branch=False
     revision = subprocess.check_output(
         ["git", "-C", dest, "rev-parse", "HEAD"], text=True
     ).strip()
+    _SOURCE_REVISIONS[name] = {"url": url, "revision": revision}
     print(f">>> {name} source revision: {revision}", flush=True)
     return dest
 
@@ -516,6 +520,7 @@ def build_coin_or(dest_dir=None, extra_cxxflags="", extra_ldflags="", is_debug=F
         run(*configure_args, cwd=bld, env=env)
         run("make", "-j", NPROC, cwd=bld)
         run("make", "install", cwd=bld)
+    _DIST_SOURCE_REVISIONS[dest_dir] = dict(_SOURCE_REVISIONS)
 
 
 # ── Bundle dynamic dependencies ───────────────────────────────────────────────
@@ -951,6 +956,13 @@ if _build_debug_avx2 and not os.path.exists(os.path.join(DIST_DIR_DEBUG_AVX2, "b
 
 def _bundle_dist(dist_dir):
     """Patch rpaths / bundle DLLs for all binaries and shared libs in *dist_dir*."""
+    source_revisions = _DIST_SOURCE_REVISIONS.get(dist_dir)
+    if source_revisions and os.path.isdir(dist_dir):
+        source_dir = os.path.join(dist_dir, "share", "doc", "cbcbox")
+        os.makedirs(source_dir, exist_ok=True)
+        with open(os.path.join(source_dir, "sources.json"), "w", encoding="utf-8") as f:
+            json.dump(source_revisions, f, indent=2, sort_keys=True)
+            f.write("\n")
     lib_dir    = os.path.join(dist_dir, "lib")
     bundle_dir = os.path.join(dist_dir, "bin") if platform.system() == "Windows" else lib_dir
 
@@ -1160,6 +1172,9 @@ Built with:
 
         for fname in ["__init__.py", "__main__.py"]:
             shutil.copy2(os.path.join(THIS_DIR, "src", fname), os.path.join(_pkg_dir, fname))
+
+        shutil.copytree(os.path.join(THIS_DIR, "licenses"), os.path.join(_pkg_dir, "licenses"))
+        package_data_patterns.append("licenses/*")
 
         setup(
             cmdclass=cmdclass,
