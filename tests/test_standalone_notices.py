@@ -2,8 +2,9 @@
 
 import importlib.util
 import sys
+import zipfile
 from pathlib import Path
-from zipfile import ZipFile
+from zipfile import ZipFile, ZipInfo
 
 import pytest
 
@@ -42,6 +43,23 @@ def test_standalone_rejects_notice_path_traversal(tmp_path):
     with pytest.raises(ValueError, match="Invalid wheel member"):
         packaging.stage_wheel(wheel, tmp_path / "bundle", {"cbc_dist": "generic"}, windows=True)
     assert not (tmp_path / "outside").exists()
+
+
+def test_standalone_rejects_backslashes_normalized_by_windows(tmp_path, monkeypatch):
+    wheel = tmp_path / "cbcbox.whl"
+    name = r"cbcbox/licenses/hidden\outside"
+    info = ZipInfo(name)
+    info.filename = name
+    with ZipFile(wheel, "w") as archive:
+        archive.writestr(info, "bad")
+    with monkeypatch.context() as context:
+        context.setattr(zipfile.os, "sep", "\\")
+        with ZipFile(wheel) as source:
+            member = source.infolist()[0]
+            assert "\\" not in member.filename
+            assert "\\" in member.orig_filename
+        with pytest.raises(ValueError, match="Invalid wheel member"):
+            packaging.stage_wheel(wheel, tmp_path / "bundle", {"cbc_dist": "generic"}, windows=True)
 
 
 def test_standalone_requires_notices(tmp_path, monkeypatch):

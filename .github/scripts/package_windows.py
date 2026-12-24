@@ -16,10 +16,11 @@ def extract_bundle(archive, directory):
     root = "cbcbox-windows-x86_64"
     with ZipFile(archive) as source:
         for item in source.infolist():
-            path = PurePosixPath(item.filename)
+            path = PurePosixPath(item.orig_filename)
             if (not path.parts or path.parts[0] != root or ".." in path.parts
-                    or "\\" in item.filename or stat.S_ISLNK(item.external_attr >> 16)):
-                raise ValueError(f"Invalid archive member: {item.filename}")
+                    or "\\" in item.orig_filename or "\x00" in item.orig_filename
+                    or stat.S_ISLNK(item.external_attr >> 16)):
+                raise ValueError(f"Invalid archive member: {item.orig_filename!r}")
         source.extractall(directory)
     bundle = directory / root
     for path in ("generic/bin/cbc.exe", "haswell/bin/cbc.exe", "licenses/NOTICE.md",

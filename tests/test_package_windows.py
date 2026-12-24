@@ -1,8 +1,9 @@
 """Tests for preparing the NSIS installer payload."""
 
 import importlib.util
+import zipfile
 from pathlib import Path
-from zipfile import ZipFile
+from zipfile import ZipFile, ZipInfo
 
 import pytest
 
@@ -26,7 +27,10 @@ def create_archive(path, extra=None):
         files.update(extra)
     with ZipFile(path, "w") as archive:
         for name, value in files.items():
-            archive.writestr("cbcbox-windows-x86_64/" + name, value)
+            raw_name = "cbcbox-windows-x86_64/" + name
+            info = ZipInfo(raw_name)
+            info.filename = raw_name
+            archive.writestr(info, value)
 
 
 def test_installer_uninstall_manifest_only_removes_shipped_files(tmp_path):
@@ -48,6 +52,19 @@ def test_installer_rejects_unsafe_archive_paths(tmp_path, name):
     create_archive(archive, {name: "bad"})
     with pytest.raises(ValueError, match="Invalid archive member"):
         packaging.extract_bundle(archive, tmp_path / "extract")
+
+
+def test_installer_rejects_backslashes_normalized_by_windows(tmp_path, monkeypatch):
+    archive = tmp_path / "bundle.zip"
+    create_archive(archive, {r"generic\outside": "bad"})
+    with monkeypatch.context() as context:
+        context.setattr(zipfile.os, "sep", "\\")
+        with ZipFile(archive) as source:
+            member = source.infolist()[-1]
+            assert "\\" not in member.filename
+            assert "\\" in member.orig_filename
+        with pytest.raises(ValueError, match="Invalid archive member"):
+            packaging.extract_bundle(archive, tmp_path / "extract")
 
 
 def test_installer_requires_reference(tmp_path):

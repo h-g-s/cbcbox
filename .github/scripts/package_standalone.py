@@ -27,14 +27,14 @@ def relocate_pkg_config(path):
 def stage_wheel(wheel, root, variants, windows):
     with ZipFile(wheel) as source:
         for entry in source.infolist():
-            parts = PurePosixPath(entry.filename).parts
+            parts = PurePosixPath(entry.orig_filename).parts
             if len(parts) >= 2 and parts[0].endswith(".data") and parts[1] in {"purelib", "platlib"}:
                 parts = parts[2:]
             if entry.is_dir() or len(parts) < 3 or parts[0] != "cbcbox":
                 continue
             _, variant, *relative = parts
-            if ".." in relative or "\\" in entry.filename:
-                raise ValueError(f"Invalid wheel member: {entry.filename}")
+            if ".." in relative or "\\" in entry.orig_filename or "\x00" in entry.orig_filename:
+                raise ValueError(f"Invalid wheel member: {entry.orig_filename!r}")
             if variant == "licenses":
                 target = root.joinpath("licenses", *relative)
             elif variant in variants and relative[0] in {"bin", "include", "lib", "share"}:

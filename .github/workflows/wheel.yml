@@ -860,9 +860,24 @@ jobs:
           path: installed_wheel_crash_reports/*
           if-no-files-found: warn
 
+  test-windows-packaging:
+    name: Test Windows packaging helpers
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install pytest
+      - run: >-
+          python -m pytest --noconftest -q
+          tests/test_clone_source.py
+          tests/test_package_windows.py
+          tests/test_standalone_notices.py
+
   package-windows:
     name: Package Windows wheel
-    needs: [compile-windows-generic, compile-windows-avx2, compile-windows-debug]
+    needs: [compile-windows-generic, compile-windows-avx2, compile-windows-debug, test-windows-packaging]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
