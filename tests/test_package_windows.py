@@ -1,6 +1,7 @@
 """Tests for preparing the NSIS installer payload."""
 
 import importlib.util
+import os
 import zipfile
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
@@ -74,3 +75,25 @@ def test_installer_requires_reference(tmp_path):
             zipped.writestr("cbcbox-windows-x86_64/" + name, "data")
     with pytest.raises(RuntimeError, match="parameter"):
         packaging.extract_bundle(archive, tmp_path / "extract")
+
+
+def test_installer_passes_native_payload_glob_to_nsis(tmp_path, monkeypatch):
+    archive = tmp_path / "bundle.zip"
+    create_archive(archive)
+    calls = []
+
+    def run(command, *, check):
+        assert check
+        calls.append(command)
+        output = next(arg.split("=", 1)[1] for arg in command
+                      if arg.startswith("-DOUTPUT_FILE="))
+        Path(output).touch()
+
+    monkeypatch.setattr(packaging, "find_makensis", lambda: "makensis")
+    monkeypatch.setattr(packaging.subprocess, "run", run)
+    packaging.build(archive, tmp_path / "output")
+
+    definition = next(arg for arg in calls[0] if arg.startswith("-DPAYLOAD_GLOB="))
+    assert definition.endswith(f"cbcbox-windows-x86_64{os.sep}*")
+    script = Path(calls[0][-1]).read_text()
+    assert 'File /r "${PAYLOAD_GLOB}"' in script

@@ -24,6 +24,11 @@ on:
         required: false
         type: boolean
         default: false
+      windows_installer_run_id:
+        description: 'Retest only the Windows installer using the wheel artifact from this workflow run ID'
+        required: false
+        type: string
+        default: ''
       test_scope:
         description: 'Tests to run: full suite, parallel repro, or bounded diagnostics'
         required: false
@@ -50,18 +55,21 @@ on:
 jobs:
 
   invalid-build-scope:
-    if: inputs.windows_only && inputs.macos_intel_only
+    if: >-
+      (inputs.windows_only && inputs.macos_intel_only) ||
+      (inputs.windows_installer_run_id && (inputs.macos_intel_only || inputs.crash_repro ||
+       inputs.draft_release || (inputs.publish != '' && inputs.publish != 'none')))
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "::error::Choose either windows_only or macos_intel_only, not both."
+          echo "::error::Conflicting build scopes or release options."
           exit 1
 
   # ── Linux ARM64 ──────────────────────────────────────────────────────────────
 
   compile-linux-arm64-generic:
     name: Compile Linux ARM64 generic
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
@@ -91,7 +99,7 @@ jobs:
 
   compile-linux-arm64-debug:
     name: Compile Linux ARM64 debug+ASan
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
@@ -182,7 +190,7 @@ jobs:
 
   compile-macos-arm64-generic:
     name: Compile macOS ARM64 generic
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -203,7 +211,7 @@ jobs:
 
   compile-macos-arm64-debug:
     name: Compile macOS ARM64 debug+ASan
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -285,7 +293,7 @@ jobs:
 
   compile-linux-x64-generic:
     name: Compile Linux x86_64 generic
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -315,7 +323,7 @@ jobs:
 
   compile-linux-x64-avx2:
     name: Compile Linux x86_64 AVX2
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -345,7 +353,7 @@ jobs:
 
   compile-linux-x64-debug:
     name: Compile Linux x86_64 debug+ASan+AVX2
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -441,7 +449,7 @@ jobs:
 
   compile-macos-intel-generic:
     name: Compile macOS Intel generic
-    if: github.event.inputs.windows_only != 'true'
+    if: github.event.inputs.windows_only != 'true' && !inputs.windows_installer_run_id
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -462,7 +470,7 @@ jobs:
 
   compile-macos-intel-avx2:
     name: Compile macOS Intel AVX2
-    if: github.event.inputs.windows_only != 'true'
+    if: github.event.inputs.windows_only != 'true' && !inputs.windows_installer_run_id
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -483,7 +491,7 @@ jobs:
 
   compile-macos-intel-debug:
     name: Compile macOS Intel debug+ASan+AVX2
-    if: github.event.inputs.windows_only != 'true'
+    if: github.event.inputs.windows_only != 'true' && !inputs.windows_installer_run_id
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -566,7 +574,7 @@ jobs:
 
   compile-windows-generic:
     name: Compile Windows generic
-    if: ${{ !inputs.macos_intel_only }}
+    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -597,7 +605,7 @@ jobs:
 
   compile-windows-avx2:
     name: Compile Windows AVX2
-    if: ${{ !inputs.macos_intel_only }}
+    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -628,7 +636,7 @@ jobs:
 
   compile-windows-debug:
     name: Compile Windows debug+AVX2
-    if: ${{ !inputs.macos_intel_only }}
+    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -665,7 +673,7 @@ jobs:
 
   compile-windows-release-symbols:
     name: Compile Windows release+symbols (exact release flags, -g added)
-    if: github.event.inputs.crash_repro == 'true' && !inputs.macos_intel_only
+    if: github.event.inputs.crash_repro == 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -877,7 +885,7 @@ jobs:
 
   test-windows-packaging:
     name: Test Windows packaging helpers
-    if: ${{ !inputs.macos_intel_only }}
+    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -1061,30 +1069,45 @@ jobs:
         with:
           name: cibw-wheels-Windows-AMD64
           path: wheelhouse/
-      - name: Package and smoke-test the relocated archive
-        run: python .github/scripts/package_standalone.py wheelhouse standalone windows-x86_64
-      - name: Install NSIS
-        shell: pwsh
-        run: |
-          $compiler = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
-          if (-not (Test-Path $compiler)) {
-            choco install nsis --yes --no-progress
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
-          if (-not (Test-Path $compiler)) { throw "NSIS compiler not found: $compiler" }
-          "NSIS_COMPILER=$compiler" >> $env:GITHUB_ENV
-      - name: Build and verify NSIS installer
-        shell: pwsh
-        run: |
-          python .github/scripts/package_windows.py standalone/cbcbox-windows-x86_64.zip standalone
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $installer = @(Get-ChildItem standalone/*-setup-windows-x86_64.exe)
-          if ($installer.Count -ne 1) { throw "Expected one NSIS installer" }
-          python .github/scripts/test_windows_installer.py $installer[0].FullName
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: ./.github/actions/test-windows-installer
       - uses: actions/upload-artifact@v4
         with:
           name: standalone-windows-x86_64
+          path: standalone/
+          if-no-files-found: error
+
+  retest-windows-installer:
+    name: Retest Windows installer from existing wheel
+    if: >-
+      inputs.windows_installer_run_id && !inputs.macos_intel_only && !inputs.crash_repro &&
+      !inputs.draft_release && (inputs.publish == '' || inputs.publish == 'none')
+    runs-on: windows-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install pytest
+      - run: python -m pytest --noconftest -q tests/test_package_windows.py
+      - name: Validate source run ID
+        shell: pwsh
+        env:
+          SOURCE_RUN_ID: ${{ inputs.windows_installer_run_id }}
+        run: |
+          if ($env:SOURCE_RUN_ID -notmatch '^[0-9]+$') { throw "Run ID must be numeric" }
+      - uses: actions/download-artifact@v4
+        with:
+          name: cibw-wheels-Windows-AMD64
+          path: wheelhouse/
+          run-id: ${{ inputs.windows_installer_run_id }}
+          github-token: ${{ github.token }}
+      - uses: ./.github/actions/test-windows-installer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: standalone-windows-retest
           path: standalone/
           if-no-files-found: error
 
@@ -1121,7 +1144,7 @@ jobs:
 
   combine_reports:
     name: Combine performance reports
-    if: always() && github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
+    if: always() && github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id
     needs:
       - package-linux-arm64
       - package-macos-arm64

@@ -1,0 +1,27 @@
+name: Build and test Windows installer
+description: Package a downloaded Windows wheel and exercise the NSIS installer
+runs:
+  using: composite
+  steps:
+    - name: Package and smoke-test the relocated archive
+      shell: pwsh
+      run: python .github/scripts/package_standalone.py wheelhouse standalone windows-x86_64
+    - name: Install NSIS
+      shell: pwsh
+      run: |
+        $compiler = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+        if (-not (Test-Path $compiler)) {
+          choco install nsis --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
+        if (-not (Test-Path $compiler)) { throw "NSIS compiler not found: $compiler" }
+        "NSIS_COMPILER=$compiler" >> $env:GITHUB_ENV
+    - name: Build and verify NSIS installer
+      shell: pwsh
+      run: |
+        python .github/scripts/package_windows.py standalone/cbcbox-windows-x86_64.zip standalone
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $installer = @(Get-ChildItem standalone/*-setup-windows-x86_64.exe)
+        if ($installer.Count -ne 1) { throw "Expected one NSIS installer" }
+        python .github/scripts/test_windows_installer.py $installer[0].FullName
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

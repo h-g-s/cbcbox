@@ -96,7 +96,7 @@ def build(archive, output):
         definitions = {
             "APP_VERSION": version,
             "OUTPUT_FILE": installer,
-            "PAYLOAD_DIR": bundle,
+            "PAYLOAD_GLOB": bundle / "*",
             "LICENSE_FILE": license_file,
             "UNINSTALL_LIST": uninstall_list,
         }

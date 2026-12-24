@@ -81,7 +81,7 @@ Section "CBC Box"
 
   SetOutPath "$INSTDIR"
   ClearErrors
-  File /r "${PAYLOAD_DIR}/*"
+  File /r "${PAYLOAD_GLOB}"
   WriteUninstaller "$INSTDIR\uninstall.exe"
   ${If} ${Errors}
     MessageBox MB_OK|MB_ICONSTOP "Failed to write the installation or uninstaller."
