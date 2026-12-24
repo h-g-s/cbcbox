@@ -21,6 +21,12 @@ The Windows artifact also contains an NSIS `.exe` installer.
 Development packages use a prerelease version derived from the workflow run;
 packages built from a matching version tag use the release version.
 
+For a macOS Intel wheel-only check, dispatch the build workflow with
+`macos_intel_only=true` and `publish=none`. This skips other platforms and
+standalone packaging. Intel compile jobs use the runner's `gfortran-15`, or
+the prebuilt Homebrew `gcc@15` bottle if it is absent; packaging does not
+reinstall the compiler.
+
 ## Run and switch builds
 
 Extract the archive. From the extracted directory, run the generic binary or
@@ -94,6 +100,7 @@ Portable archives, Linux packages and the Windows NSIS installer keep both
 variants; a macOS `.pkg` installer is not yet available. Installers should
 select the OS and architecture, not lock the install to a CPU feature set.
 
+The current macOS Intel wheel and bundled compiler runtimes target macOS 15.
 Linux release binaries retain the manylinux2014 glibc 2.17 baseline. Newer
 manylinux images offer newer compilers, but raising the glibc baseline would
 drop compatibility with older systems. Windows builds use MSYS2 UCRT64 and

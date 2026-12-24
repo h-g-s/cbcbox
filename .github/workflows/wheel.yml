@@ -19,6 +19,11 @@ on:
         required: false
         type: boolean
         default: false
+      macos_intel_only:
+        description: 'Run only macOS Intel compile and wheel jobs (not compatible with windows_only)'
+        required: false
+        type: boolean
+        default: false
       test_scope:
         description: 'Tests to run: full suite, parallel repro, or bounded diagnostics'
         required: false
@@ -44,11 +49,19 @@ on:
 
 jobs:
 
+  invalid-build-scope:
+    if: inputs.windows_only && inputs.macos_intel_only
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::Choose either windows_only or macos_intel_only, not both."
+          exit 1
+
   # ── Linux ARM64 ──────────────────────────────────────────────────────────────
 
   compile-linux-arm64-generic:
     name: Compile Linux ARM64 generic
-    if: github.event.inputs.windows_only != 'true'
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
@@ -78,7 +91,7 @@ jobs:
 
   compile-linux-arm64-debug:
     name: Compile Linux ARM64 debug+ASan
-    if: github.event.inputs.windows_only != 'true'
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
@@ -109,7 +122,7 @@ jobs:
 
   package-linux-arm64:
     name: Package Linux ARM64 wheel
-    if: github.event.inputs.windows_only != 'true'
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
     needs: [compile-linux-arm64-generic, compile-linux-arm64-debug]
     runs-on: ubuntu-24.04-arm
     steps:
@@ -169,7 +182,7 @@ jobs:
 
   compile-macos-arm64-generic:
     name: Compile macOS ARM64 generic
-    if: github.event.inputs.windows_only != 'true'
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -190,7 +203,7 @@ jobs:
 
   compile-macos-arm64-debug:
     name: Compile macOS ARM64 debug+ASan
-    if: github.event.inputs.windows_only != 'true'
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -213,7 +226,7 @@ jobs:
 
   package-macos-arm64:
     name: Package macOS ARM64 wheel
-    if: github.event.inputs.windows_only != 'true'
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
     needs: [compile-macos-arm64-generic, compile-macos-arm64-debug]
     runs-on: macos-15
     steps:
@@ -272,7 +285,7 @@ jobs:
 
   compile-linux-x64-generic:
     name: Compile Linux x86_64 generic
-    if: github.event.inputs.windows_only != 'true'
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -302,7 +315,7 @@ jobs:
 
   compile-linux-x64-avx2:
     name: Compile Linux x86_64 AVX2
-    if: github.event.inputs.windows_only != 'true'
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -332,7 +345,7 @@ jobs:
 
   compile-linux-x64-debug:
     name: Compile Linux x86_64 debug+ASan+AVX2
-    if: github.event.inputs.windows_only != 'true'
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -363,7 +376,7 @@ jobs:
 
   package-linux-x64:
     name: Package Linux x86_64 wheel
-    if: github.event.inputs.windows_only != 'true'
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
     needs: [compile-linux-x64-generic, compile-linux-x64-avx2, compile-linux-x64-debug]
     runs-on: ubuntu-latest
     steps:
@@ -432,8 +445,8 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
-      - name: Install gfortran if needed
-        run: which gfortran || brew install gcc
+      - name: Select prebuilt gfortran
+        run: bash .github/scripts/setup_macos_intel_fortran.sh
       - name: Install Python build deps
         run: pip install setuptools wheel
       - name: Build generic binary
@@ -453,8 +466,8 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
-      - name: Install gfortran if needed
-        run: which gfortran || brew install gcc
+      - name: Select prebuilt gfortran
+        run: bash .github/scripts/setup_macos_intel_fortran.sh
       - name: Install Python build deps
         run: pip install setuptools wheel
       - name: Build AVX2 binary
@@ -474,8 +487,8 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
-      - name: Install gfortran if needed
-        run: which gfortran || brew install gcc
+      - name: Select prebuilt gfortran
+        run: bash .github/scripts/setup_macos_intel_fortran.sh
       - name: Install Python build deps
         run: pip install setuptools wheel
       - name: Build debug AVX2 binary
@@ -518,8 +531,7 @@ jobs:
         env:
           CIBW_BUILD: "cp313-*"
           CIBW_ARCHS: "x86_64"
-          CIBW_BEFORE_ALL_MACOS: >
-            which gfortran || brew install gcc
+          CIBW_BEFORE_ALL_MACOS: ""
           CIBW_REPAIR_WHEEL_COMMAND_MACOS: ""
           CIBW_TEST_REQUIRES: "pytest"
           CIBW_TEST_COMMAND: >-
@@ -554,6 +566,7 @@ jobs:
 
   compile-windows-generic:
     name: Compile Windows generic
+    if: ${{ !inputs.macos_intel_only }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -584,6 +597,7 @@ jobs:
 
   compile-windows-avx2:
     name: Compile Windows AVX2
+    if: ${{ !inputs.macos_intel_only }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -614,6 +628,7 @@ jobs:
 
   compile-windows-debug:
     name: Compile Windows debug+AVX2
+    if: ${{ !inputs.macos_intel_only }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -650,7 +665,7 @@ jobs:
 
   compile-windows-release-symbols:
     name: Compile Windows release+symbols (exact release flags, -g added)
-    if: github.event.inputs.crash_repro == 'true'
+    if: github.event.inputs.crash_repro == 'true' && !inputs.macos_intel_only
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -862,6 +877,7 @@ jobs:
 
   test-windows-packaging:
     name: Test Windows packaging helpers
+    if: ${{ !inputs.macos_intel_only }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -981,7 +997,7 @@ jobs:
 
   standalone:
     name: Standalone package (${{ matrix.platform }})
-    if: ${{ !inputs.windows_only && inputs.test_scope == 'full' }}
+    if: ${{ !inputs.windows_only && !inputs.macos_intel_only && inputs.test_scope == 'full' }}
     needs:
       - package-linux-arm64
       - package-macos-arm64
@@ -1033,7 +1049,7 @@ jobs:
 
   standalone-windows:
     name: Standalone package and NSIS installer (Windows)
-    if: ${{ inputs.test_scope == 'full' }}
+    if: ${{ !inputs.macos_intel_only && inputs.test_scope == 'full' }}
     needs: package-windows
     runs-on: windows-latest
     steps:
@@ -1105,7 +1121,7 @@ jobs:
 
   combine_reports:
     name: Combine performance reports
-    if: always() && github.event.inputs.windows_only != 'true'
+    if: always() && github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only
     needs:
       - package-linux-arm64
       - package-macos-arm64
@@ -1158,7 +1174,7 @@ jobs:
 
   publish-to-testpypi:
     name: Publish Python wheels to TestPyPI
-    if: github.event.inputs.windows_only != 'true' && (inputs.test_scope == 'full' || inputs.test_scope == '') && github.event.inputs.publish == 'testpypi'
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && (inputs.test_scope == 'full' || inputs.test_scope == '') && github.event.inputs.publish == 'testpypi'
     needs:
       - package-linux-arm64
       - package-macos-arm64
@@ -1190,7 +1206,7 @@ jobs:
 
   publish-to-pypi:
     name: Publish Python wheels to PyPI
-    if: github.event.inputs.windows_only != 'true' && (inputs.test_scope == 'full' || inputs.test_scope == '') && github.event.inputs.publish == 'pypi'
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && (inputs.test_scope == 'full' || inputs.test_scope == '') && github.event.inputs.publish == 'pypi'
     needs:
       - package-linux-arm64
       - package-macos-arm64

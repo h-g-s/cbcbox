@@ -311,7 +311,7 @@ then packages each platform:
 | `compile-linux-x64-generic` + `compile-linux-x64-avx2` | `ubuntu-latest` | `manylinux2014_x86_64` wheel |
 | `compile-linux-arm64-generic` | `ubuntu-24.04-arm` | `manylinux2014_aarch64` wheel |
 | `compile-macos-arm64-generic` | `macos-15` | `macosx_11_0_arm64` wheel |
-| `compile-macos-intel-generic` + `compile-macos-intel-avx2` | `macos-15-intel` | `macosx_10_9_x86_64` wheel |
+| `compile-macos-intel-generic` + `compile-macos-intel-avx2` | `macos-15-intel` | `macosx_15_0_x86_64` wheel |
 | `compile-windows-generic` + `compile-windows-avx2` | `windows-latest` | `win_amd64` wheel |
 
 Each platform's compile jobs run in parallel. Once all compile jobs for a
