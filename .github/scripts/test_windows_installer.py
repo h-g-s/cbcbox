@@ -77,7 +77,8 @@ def main(installer):
                         or str(root / "generic/bin/cbc.exe").lower() not in solver["arguments"].lower()):
                     raise RuntimeError(f"{mode} solver shortcut is incorrect: {solver}")
                 reference = shortcut(menu / "CBC Parameter Reference.lnk")
-                if Path(reference["target"]) != root / "generic/share/doc/cbcbox/cbc-parameters.pdf":
+                expected_reference = root / "generic/share/doc/cbcbox/cbc-parameters.pdf"
+                if Path(reference["target"]).resolve() != expected_reference.resolve():
                     raise RuntimeError(f"{mode} reference shortcut is incorrect: {reference}")
                 if not (menu / "Uninstall CBC Box.lnk").is_file():
                     raise RuntimeError(f"{mode} uninstall shortcut is missing")
