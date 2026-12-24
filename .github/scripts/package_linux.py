@@ -75,6 +75,8 @@ def main():
         for variant in variants:
             if not (bundle / variant / "bin" / "cbc").is_file():
                 raise RuntimeError(f"Missing {variant} binary in {args.archive}")
+        if not (bundle / "generic/share/doc/cbcbox/cbc-parameters.pdf").is_file():
+            raise RuntimeError(f"Missing CBC parameter reference in {args.archive}")
         check_linux_abi(bundle, variants)
 
         stage = work / "stage"
@@ -88,6 +90,22 @@ def main():
                 f"../lib/cbcbox/{variant}/bin/cbc"
             )
         (bin_dir / "cbcbox-cbc").symlink_to("cbcbox-cbc-generic")
+        applications = stage / "usr" / "share" / "applications"
+        applications.mkdir(parents=True)
+        (applications / "cbcbox.desktop").write_text(
+            "[Desktop Entry]\nType=Application\nName=CBC Solver\n"
+            "Comment=Interactive CBC optimization solver\nExec=cbcbox-cbc\n"
+            "Icon=utilities-terminal\nTerminal=true\nCategories=Science;Math;\n",
+            encoding="utf-8",
+        )
+        (applications / "cbcbox-reference.desktop").write_text(
+            "[Desktop Entry]\nType=Application\nName=CBC Parameter Reference\n"
+            "Comment=CBC solver parameter documentation\n"
+            "Exec=xdg-open /usr/lib/cbcbox/generic/share/doc/cbcbox/cbc-parameters.pdf\n"
+            "TryExec=xdg-open\nIcon=application-pdf\nTerminal=false\n"
+            "Categories=Science;Math;Documentation;\n",
+            encoding="utf-8",
+        )
 
         control = stage / "DEBIAN"
         control.mkdir()
@@ -120,7 +138,8 @@ def main():
             "%description\nPython-free CBC binaries, shared libraries and headers.\n"
             "%install\n"
             f"cp -a '{stage}/.' '%{{buildroot}}/'\n"
-            "%files\n/usr/lib/cbcbox\n/usr/bin/cbcbox-cbc*\n",
+            "%files\n/usr/lib/cbcbox\n/usr/bin/cbcbox-cbc*\n"
+            "/usr/share/applications/cbcbox*.desktop\n",
             encoding="utf-8",
         )
         run("rpmbuild", "-bb", "--define", f"_topdir {rpm_root}",
@@ -144,6 +163,9 @@ def main():
                         raise RuntimeError(f"rpm2cpio failed for {package}")
             installed = extracted / "usr" / "lib" / "cbcbox"
             smoke_test(installed, {v: v for v in variants}, False)
+            for name in ("cbcbox.desktop", "cbcbox-reference.desktop"):
+                if not (extracted / "usr/share/applications" / name).is_file():
+                    raise RuntimeError(f"Missing {kind} application menu entry: {name}")
             for name in ["cbcbox-cbc"] + [f"cbcbox-cbc-{v}" for v in variants]:
                 if not (extracted / "usr" / "bin" / name).resolve().is_file():
                     raise RuntimeError(f"Broken {kind} command: {name}")

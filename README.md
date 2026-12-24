@@ -6,6 +6,10 @@
 [![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-informational)](https://pypi.org/project/cbcbox/)
 [![License](https://img.shields.io/badge/license-EPL--2.0-blue.svg)](https://opensource.org/licenses/EPL-2.0)
 
+<p align="center">
+  <img src="docs/cbcbox.png" alt="CBC Box: optimized CBC binaries" width="300">
+</p>
+
 **cbcbox** is a high-performance, self-contained Python distribution of the
 [CBC](https://github.com/coin-or/Cbc) MILP solver (COIN-OR Branch and Cut),
 built from the latest COIN-OR `master` branch.

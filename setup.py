@@ -520,6 +520,10 @@ def build_coin_or(dest_dir=None, extra_cxxflags="", extra_ldflags="", is_debug=F
         run(*configure_args, cwd=bld, env=env)
         run("make", "-j", NPROC, cwd=bld)
         run("make", "install", cwd=bld)
+        if name == "Cbc":
+            doc_dir = os.path.join(dest_dir, "share", "doc", "cbcbox")
+            os.makedirs(doc_dir, exist_ok=True)
+            shutil.copy2(os.path.join(src, "doc", "cbc-parameters.pdf"), doc_dir)
     _DIST_SOURCE_REVISIONS[dest_dir] = dict(_SOURCE_REVISIONS)
 
 

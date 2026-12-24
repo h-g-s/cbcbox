@@ -14,9 +14,8 @@ on:
         default: none
       windows_only:
         description: >-
-          Run only the Windows jobs (compile + package + crash-repro), skipping
-          Linux/macOS and publishing. Use this for fast iteration when debugging
-          a Windows-specific issue (e.g. the generic-variant crash under gdb).
+          Run only the Windows jobs (compile, wheel, standalone installer and
+          optional crash-repro), skipping Linux/macOS and publishing.
         required: false
         type: boolean
         default: false
@@ -990,9 +989,6 @@ jobs:
           - platform: macos-arm64
             runner: macos-15
             wheel: cibw-wheels-macOS-ARM64
-          - platform: windows-x86_64
-            runner: windows-latest
-            wheel: cibw-wheels-Windows-AMD64
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -1020,10 +1016,51 @@ jobs:
           path: standalone/
           if-no-files-found: error
 
+  standalone-windows:
+    name: Standalone package and NSIS installer (Windows)
+    if: ${{ inputs.test_scope == 'full' }}
+    needs: package-windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          name: cibw-wheels-Windows-AMD64
+          path: wheelhouse/
+      - name: Package and smoke-test the relocated archive
+        run: python .github/scripts/package_standalone.py wheelhouse standalone windows-x86_64
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $compiler)) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          if (-not (Test-Path $compiler)) { throw "NSIS compiler not found: $compiler" }
+          "NSIS_COMPILER=$compiler" >> $env:GITHUB_ENV
+      - name: Build and verify NSIS installer
+        shell: pwsh
+        run: |
+          python .github/scripts/package_windows.py standalone/cbcbox-windows-x86_64.zip standalone
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $installer = @(Get-ChildItem standalone/*-setup-windows-x86_64.exe)
+          if ($installer.Count -ne 1) { throw "Expected one NSIS installer" }
+          python .github/scripts/test_windows_installer.py $installer[0].FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: standalone-windows-x86_64
+          path: standalone/
+          if-no-files-found: error
+
   draft-github-release:
     name: Create draft GitHub Release
     if: inputs.draft_release
-    needs: standalone
+    needs: [standalone, standalone-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -1046,7 +1083,8 @@ jobs:
           fi
           gh release create "$tag" --verify-tag --draft --title "cbcbox $tag" \
             --generate-notes standalone/cbcbox-{linux-x86_64,linux-aarch64,macos-x86_64,macos-arm64}.tar.gz \
-            standalone/cbcbox-windows-x86_64.zip standalone/*.deb standalone/*.rpm
+            standalone/cbcbox-windows-x86_64.zip standalone/*-setup-windows-x86_64.exe \
+            standalone/*.deb standalone/*.rpm
 
   # ── Combine performance reports ───────────────────────────────────────────────
 

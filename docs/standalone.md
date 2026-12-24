@@ -17,6 +17,7 @@ and download the `standalone-*` artifact for your target. Open the artifact
 ZIP to get the actual archive. CI artifacts expire. Published, versioned
 downloads are kept on [GitHub Releases](https://github.com/h-g-s/cbcbox/releases).
 Linux artifacts also contain `.deb` and `.rpm` packages for x86_64 and aarch64.
+The Windows artifact also contains an NSIS `.exe` installer.
 Development packages use a prerelease version derived from the workflow run;
 packages built from a matching version tag use the release version.
 
@@ -35,6 +36,38 @@ The Linux packages install the same trees under `/usr/lib/cbcbox/` and provide
 `cbcbox-cbc` and `cbcbox-cbc-generic` commands. On x86_64, the explicit
 `cbcbox-cbc-haswell` command selects the tuned build. The `cbcbox-cbc` command
 always uses the portable build; it does not overwrite a system `cbc`.
+The packages also add application-menu entries for the interactive generic
+solver and the CBC parameter reference.
+
+The Windows installer offers current-user and system-wide installation;
+system-wide installation requires administrator privileges. It displays the
+bundled component licenses for acceptance and adds Start menu shortcuts for
+the generic interactive solver, PDF reference and uninstaller. It does not
+modify `PATH`. The installer requests the highest available privileges, so
+Windows may display a UAC prompt even for a current-user install. Uninstall an
+existing version in the same scope before updating, and choose a new
+installation directory; the uninstaller leaves files it did not install.
+
+For unattended installation, explicitly accept the licenses and select a scope:
+
+```bat
+cbcbox-setup.exe /S /CurrentUser /ACCEPTLICENSE
+cbcbox-setup.exe /S /AllUsers /ACCEPTLICENSE
+```
+
+Replace `cbcbox-setup.exe` with the downloaded installer's actual filename.
+Use `/D=C:\path\to\cbcbox` as the final argument to select a directory; NSIS
+requires this argument to be unquoted, even if the path contains spaces.
+
+## Documentation
+
+The parameter-reference PDF is taken from `doc/cbc-parameters.pdf` in the
+same CBC source checkout as the generic build. Upstream's pre-generated PDF
+may lag its source changes; it is not regenerated during every wheel build.
+To refresh it, run CBC's `doc/generate_docs.sh /path/to/cbc` using the intended
+CBC binary and `pdflatex`, commit the updated PDF upstream, then rebuild
+cbcbox from that revision. The source revision is recorded in
+`generic/share/doc/cbcbox/sources.json` for fresh builds.
 
 x86_64 packages also contain `haswell/`. Substitute `haswell` for `generic`
 to use the tuned stack **only** on a Haswell-compatible CPU and OS. AVX2
@@ -57,10 +90,9 @@ support is unknown. A generic override is useful for comparisons and
 debugging. Until then, the portable packages use explicit paths. Library
 consumers should select a complete variant before loading or linking CBC.
 
-Portable archives and Linux packages are the first step toward mipster-style
-installers. macOS `.pkg` and Windows NSIS installers are not yet available.
-The installer should select the OS and architecture, not lock the install to a
-CPU feature set.
+Portable archives, Linux packages and the Windows NSIS installer keep both
+variants; a macOS `.pkg` installer is not yet available. Installers should
+select the OS and architecture, not lock the install to a CPU feature set.
 
 Linux release binaries retain the manylinux2014 glibc 2.17 baseline. Newer
 manylinux images offer newer compilers, but raising the glibc baseline would
@@ -73,7 +105,8 @@ objects across DLL boundaries between incompatible Windows runtimes.
 Dispatch the full build on an existing `v<version>` tag matching
 `pyproject.toml`, with `draft_release=true` and `publish=none`. After the wheel
 tests and relocated archive smoke tests pass on all targets, the workflow
-attaches the five archives and four Linux packages to a draft release. The
+attaches the five archives, Windows installer and four Linux packages to a
+draft release. The
 COIN-OR repositories are built from their moving `master` branches, so a
 cbcbox tag alone does not pin the dependency commits. Review compatibility,
 upstream source revisions, exact toolchain source packages, and third-party

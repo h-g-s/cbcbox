@@ -104,6 +104,8 @@ def main():
         stage_wheel(wheels[0], root, variants, windows)
         if not (root / "licenses" / "NOTICE.md").is_file():
             raise RuntimeError(f"No third-party notices found in {wheels[0]}")
+        if not (root / "generic/share/doc/cbcbox/cbc-parameters.pdf").is_file():
+            raise RuntimeError(f"No CBC parameter reference found in {wheels[0]}")
         shutil.copyfile(repo / "docs" / "standalone.md", root / "README.md")
         build_info = [f"Source wheel: {wheels[0].name}"]
         for key in ("GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"):
