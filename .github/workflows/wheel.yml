@@ -1088,7 +1088,7 @@ jobs:
           path: perf_report_combined.md
 
       - name: Commit and push README update
-        if: github.ref_type == 'branch'
+        if: github.ref == 'refs/heads/master'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
