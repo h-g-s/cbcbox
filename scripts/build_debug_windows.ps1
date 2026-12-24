@@ -1,5 +1,5 @@
 # build_debug_windows.ps1 — Build a debug-enabled CBC binary on Windows using
-# MSYS2/MinGW64.
+# MSYS2/UCRT64.
 #
 # Mirrors the CI compile-windows job but with CBCBOX_BUILD_VARIANT=debug_avx2,
 # producing a binary with full debug symbols and AVX2 code paths enabled.
@@ -23,8 +23,8 @@
 # After a successful build, run the solver:
 #   cbc_dist_debug_avx2\bin\cbc.exe --help
 #
-# Debugging with GDB (MinGW64):
-#   C:\msys64\mingw64\bin\gdb.exe cbc_dist_debug_avx2\bin\cbc.exe
+# Debugging with GDB (UCRT64):
+#   C:\msys64\ucrt64\bin\gdb.exe cbc_dist_debug_avx2\bin\cbc.exe
 
 [CmdletBinding()]
 param(
@@ -55,7 +55,7 @@ $MSYS2Bash = "C:\msys64\usr\bin\bash.exe"
 $Variant   = "debug_avx2"
 $OutDir    = Join-Path $RepoRoot "cbc_dist_debug_avx2"
 
-Write-Host "==> cbcbox debug build (Windows / MSYS2 MinGW64)" -ForegroundColor Cyan
+Write-Host "==> cbcbox debug build (Windows / MSYS2 UCRT64)" -ForegroundColor Cyan
 Write-Host "    Variant:   $Variant"
 Write-Host "    Sanitizer: none (not supported on Windows/MinGW)"
 Write-Host "    Output:    $OutDir"
@@ -93,17 +93,18 @@ if ($Clean) {
     Write-Host ""
 }
 
-# ── Install MinGW64 toolchain via pacman ──────────────────────────────────────
-Write-Host "==> Installing MinGW64 toolchain via pacman..."
-$pacmanCmd = @"
-export PATH=/mingw64/bin:/usr/bin:\$PATH
-pacman -Sy --noconfirm 2>&1 | tail -3
+# ── Install UCRT64 toolchain via pacman ───────────────────────────────────────
+Write-Host "==> Installing UCRT64 toolchain via pacman..."
+$pacmanCmd = @'
+set -e
+export PATH=/ucrt64/bin:/usr/bin:$PATH
+pacman -Sy --noconfirm
 pacman -S --needed --noconfirm \
-    mingw-w64-x86_64-gcc \
-    mingw-w64-x86_64-gcc-fortran \
+    mingw-w64-ucrt-x86_64-gcc \
+    mingw-w64-ucrt-x86_64-gcc-fortran \
     make \
-    autoconf automake libtool pkg-config 2>&1 | tail -5
-"@
+    autoconf automake libtool pkg-config
+'@
 & $MSYS2Bash -lc $pacmanCmd
 if ($LASTEXITCODE -ne 0) {
     Write-Error "pacman setup failed."
@@ -148,8 +149,8 @@ if (Test-Path $CbcBin) {
     Write-Host "    Quick smoke test:"
     Write-Host "      & '$CbcBin' -solve -quit"
     Write-Host ""
-    Write-Host "    GDB (MinGW64):"
-    Write-Host "      C:\msys64\mingw64\bin\gdb.exe '$CbcBin'"
+    Write-Host "    GDB (UCRT64):"
+    Write-Host "      C:\msys64\ucrt64\bin\gdb.exe '$CbcBin'"
 } else {
     Write-Error "Build completed but $CbcBin was not found."
     exit 1

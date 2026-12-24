@@ -37,7 +37,11 @@ on:
         required: false
         type: boolean
         default: false
-          
+      draft_release:
+        description: 'Create a draft GitHub Release from a matching v<version> tag after full tests'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
 
@@ -561,8 +565,8 @@ jobs:
           pacman-key --populate msys2
           pacman -Sy --noconfirm
           pacman -S --needed --noconfirm \
-            mingw-w64-x86_64-gcc \
-            mingw-w64-x86_64-gcc-fortran \
+            mingw-w64-ucrt-x86_64-gcc \
+            mingw-w64-ucrt-x86_64-gcc-fortran \
             make \
             autoconf automake libtool pkg-config
       - name: Install Python build deps
@@ -591,8 +595,8 @@ jobs:
           pacman-key --populate msys2
           pacman -Sy --noconfirm
           pacman -S --needed --noconfirm \
-            mingw-w64-x86_64-gcc \
-            mingw-w64-x86_64-gcc-fortran \
+            mingw-w64-ucrt-x86_64-gcc \
+            mingw-w64-ucrt-x86_64-gcc-fortran \
             make \
             autoconf automake libtool pkg-config
       - name: Install Python build deps
@@ -621,8 +625,8 @@ jobs:
           pacman-key --populate msys2
           pacman -Sy --noconfirm
           pacman -S --needed --noconfirm \
-            mingw-w64-x86_64-gcc \
-            mingw-w64-x86_64-gcc-fortran \
+            mingw-w64-ucrt-x86_64-gcc \
+            mingw-w64-ucrt-x86_64-gcc-fortran \
             make \
             autoconf automake libtool pkg-config
       - name: Install Python build deps
@@ -635,7 +639,7 @@ jobs:
       - name: Build mip-debug-cuts diagnostic tool
         shell: C:\msys64\usr\bin\bash.exe -l {0}
         run: |
-          export PATH="/mingw64/bin:$PATH"
+          export PATH="/ucrt64/bin:$PATH"
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"
           bash scripts/build_mip_debug_cuts.sh cbc_dist_debug_avx2 Cbc
       - run: tar -czf cbc_dist_debug_avx2.tar.gz cbc_dist_debug_avx2/
@@ -658,9 +662,9 @@ jobs:
           pacman-key --populate msys2
           pacman -Sy --noconfirm
           pacman -S --needed --noconfirm \
-            mingw-w64-x86_64-gcc \
-            mingw-w64-x86_64-gcc-fortran \
-            mingw-w64-x86_64-gdb \
+            mingw-w64-ucrt-x86_64-gcc \
+            mingw-w64-ucrt-x86_64-gcc-fortran \
+            mingw-w64-ucrt-x86_64-gdb \
             make \
             autoconf automake libtool pkg-config
       - name: Install Python build deps
@@ -691,8 +695,8 @@ jobs:
           pacman-key --populate msys2
           pacman -Sy --noconfirm
           pacman -S --needed --noconfirm \
-            mingw-w64-x86_64-gcc \
-            mingw-w64-x86_64-gdb \
+            mingw-w64-ucrt-x86_64-gcc \
+            mingw-w64-ucrt-x86_64-gdb \
             make
       - uses: actions/download-artifact@v4
         with:
@@ -712,7 +716,7 @@ jobs:
       - name: Reproduce crashes under gdb and capture backtraces
         shell: C:\msys64\usr\bin\bash.exe -l {0}
         run: |
-          export PATH="/mingw64/bin:$PATH"
+          export PATH="/ucrt64/bin:$PATH"
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"
           CBC_BIN="cbc_dist/bin/cbc.exe"
           OUT_DIR="crash_repro_reports"
@@ -763,9 +767,9 @@ jobs:
           pacman-key --populate msys2
           pacman -Sy --noconfirm
           pacman -S --needed --noconfirm \
-            mingw-w64-x86_64-gcc \
-            mingw-w64-x86_64-gcc-fortran \
-            mingw-w64-x86_64-gdb \
+            mingw-w64-ucrt-x86_64-gcc \
+            mingw-w64-ucrt-x86_64-gcc-fortran \
+            mingw-w64-ucrt-x86_64-gdb \
             make \
             autoconf automake libtool pkg-config
       - uses: actions/download-artifact@v4
@@ -812,7 +816,7 @@ jobs:
       - name: Reproduce crashes against the INSTALLED generic binary under gdb
         shell: C:\msys64\usr\bin\bash.exe -l {0}
         run: |
-          export PATH="/mingw64/bin:$PATH"
+          export PATH="/ucrt64/bin:$PATH"
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"
           CBCBOX_DIR="$(cygpath -u "${{ steps.locate.outputs.cbcbox_dir }}")"
           CBC_BIN="$CBCBOX_DIR/cbc_dist/bin/cbc.exe"
@@ -870,8 +874,8 @@ jobs:
           pacman-key --populate msys2
           pacman -Sy --noconfirm
           pacman -S --needed --noconfirm \
-            mingw-w64-x86_64-gcc \
-            mingw-w64-x86_64-gcc-fortran \
+            mingw-w64-ucrt-x86_64-gcc \
+            mingw-w64-ucrt-x86_64-gcc-fortran \
             make \
             autoconf automake libtool pkg-config
       - uses: actions/download-artifact@v4
@@ -959,6 +963,91 @@ jobs:
           path: tests/mip_debug_cuts_reports/*.log
           if-no-files-found: ignore
 
+  # ── Standalone snapshots and releases ────────────────────────────────────────────
+
+  standalone:
+    name: Standalone package (${{ matrix.platform }})
+    if: ${{ !inputs.windows_only && inputs.test_scope == 'full' }}
+    needs:
+      - package-linux-arm64
+      - package-macos-arm64
+      - package-linux-x64
+      - package-macos-intel
+      - package-windows
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x86_64
+            runner: ubuntu-latest
+            wheel: cibw-wheels-Linux-X64
+          - platform: linux-aarch64
+            runner: ubuntu-24.04-arm
+            wheel: cibw-wheels-Linux-ARM64
+          - platform: macos-x86_64
+            runner: macos-15-intel
+            wheel: cibw-wheels-macOS-X64
+          - platform: macos-arm64
+            runner: macos-15
+            wheel: cibw-wheels-macOS-ARM64
+          - platform: windows-x86_64
+            runner: windows-latest
+            wheel: cibw-wheels-Windows-AMD64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.wheel }}
+          path: wheelhouse/
+      - name: Package and smoke-test the relocated archive
+        run: python .github/scripts/package_standalone.py wheelhouse standalone ${{ matrix.platform }}
+      - name: Install Linux packaging tools
+        if: startsWith(matrix.platform, 'linux-')
+        run: sudo apt-get update && sudo apt-get install -y rpm rpm2cpio cpio binutils
+      - name: Build and verify Linux packages
+        if: startsWith(matrix.platform, 'linux-')
+        run: |
+          arch="${{ matrix.platform }}"
+          arch="${arch#linux-}"
+          python .github/scripts/package_linux.py "standalone/cbcbox-linux-${arch}.tar.gz" standalone "$arch"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: standalone-${{ matrix.platform }}
+          path: standalone/
+          if-no-files-found: error
+
+  draft-github-release:
+    name: Create draft GitHub Release
+    if: inputs.draft_release
+    needs: standalone
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: standalone-*
+          merge-multiple: true
+          path: standalone/
+      - name: Attach the standalone archives to a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          tag="v${version}"
+          if [ "$GITHUB_REF" != "refs/tags/$tag" ]; then
+            echo "::error::Dispatch this workflow on the existing $tag tag to create a draft release."
+            exit 1
+          fi
+          gh release create "$tag" --verify-tag --draft --title "cbcbox $tag" \
+            --generate-notes standalone/cbcbox-{linux-x86_64,linux-aarch64,macos-x86_64,macos-arm64}.tar.gz \
+            standalone/cbcbox-windows-x86_64.zip standalone/*.deb standalone/*.rpm
+
   # ── Combine performance reports ───────────────────────────────────────────────
 
   combine_reports:
@@ -999,13 +1088,18 @@ jobs:
           path: perf_report_combined.md
 
       - name: Commit and push README update
+        if: github.ref_type == 'branch'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add README.md docs/
-          git diff --staged --quiet && echo "README unchanged" || \
-            (git commit -m "docs: update performance results [skip ci]" && \
-             git pull --rebase origin master && git push)
+          if git diff --staged --quiet; then
+            echo "README unchanged"
+          else
+            git commit -m "docs: update performance results [skip ci]"
+            git pull --rebase origin master
+            git push
+          fi
 
   # ── Publish ───────────────────────────────────────────────────────────────────
 

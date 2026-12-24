@@ -78,7 +78,7 @@ _MANYLINUX_ALLOWED = re.compile(
     r"|^(linux-vdso|linux-gate|ld-linux)"
 )
 
-# ── Windows / MSYS2-MinGW64 constants ────────────────────────────────────────
+# ── Windows / MSYS2 UCRT64 constants ─────────────────────────────────────────
 
 # MSYS2 is pre-installed on windows-latest GitHub Actions runners.
 _MSYS2_BASH = r"C:\msys64\usr\bin\bash.exe"
@@ -120,9 +120,9 @@ def _win_to_msys2(s: str) -> str:
 def run(*cmd, cwd=None, env=None):
     print(f">>> {' '.join(str(c) for c in cmd)}", flush=True)
     if platform.system() == "Windows":
-        # Route every build command through MSYS2/MinGW64 so that autotools,
+        # Route every build command through MSYS2/UCRT64 so that autotools,
         # make, pkg-config, gfortran etc. are all available.
-        parts = ["export PATH=/mingw64/bin:/usr/bin:$PATH"]
+        parts = ["export PATH=/ucrt64/bin:/usr/bin:$PATH"]
         if cwd:
             parts.append(f"cd {shlex.quote(_win_to_msys2(str(cwd)))}")
         parts.append(" ".join(shlex.quote(_win_to_msys2(str(c))) for c in cmd))
@@ -181,6 +181,10 @@ def clone_if_missing(name, url, branch="master", *, update_existing_branch=False
             ["git", "-C", dest, "pull", "--ff-only"],
             check=True,
         )
+    revision = subprocess.check_output(
+        ["git", "-C", dest, "rev-parse", "HEAD"], text=True
+    ).strip()
+    print(f">>> {name} source revision: {revision}", flush=True)
     return dest
 
 
@@ -356,7 +360,7 @@ def build_coin_or(dest_dir=None, extra_cxxflags="", extra_ldflags="", is_debug=F
     if platform.system() == "Windows":
         # Declare both build and host as MinGW64 so that autoconf sets
         # cross_compiling=no (build==host) and uses the plain gcc/g++ from
-        # /mingw64/bin rather than looking for x86_64-w64-mingw32-prefixed
+        # /ucrt64/bin rather than looking for x86_64-w64-mingw32-prefixed
         # cross-compiler tools.  With host_os=mingw32, libtool names DLLs as
         # lib*.dll (MinGW convention) rather than cyg*.dll (Cygwin convention).
         common += ["--build=x86_64-w64-mingw32", "--host=x86_64-w64-mingw32"]
@@ -633,14 +637,14 @@ def _dynamic_deps_macos(path: str) -> list:
 def _dynamic_deps_windows(path: str) -> dict:
     """Return {dll_name: source_path} for non-system MinGW DLLs needed by *path*.
 
-    Uses objdump (from MinGW64) to list DLL imports, then resolves each name
-    against C:\\msys64\\mingw64\\bin\\ and DIST_DIR\\bin\\ (for DLLs installed
+    Uses objdump (from UCRT64) to list DLL imports, then resolves each name
+    against C:\\msys64\\ucrt64\\bin\\ and DIST_DIR\\bin\\ (for DLLs installed
     by our own build, such as libopenblas.dll).
     """
-    search_dirs = [r"C:\msys64\mingw64\bin", os.path.join(DIST_DIR, "bin")]
+    search_dirs = [r"C:\msys64\ucrt64\bin", os.path.join(DIST_DIR, "bin")]
     r = subprocess.run(
         [_MSYS2_BASH, "-lc",
-         "export PATH=/mingw64/bin:/usr/bin:$PATH && "
+         "export PATH=/ucrt64/bin:/usr/bin:$PATH && "
          f"objdump -p {shlex.quote(_win_to_msys2(path))} | grep 'DLL Name:'"],
         capture_output=True, text=True,
     )

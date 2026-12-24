@@ -111,6 +111,10 @@ Set `CBCBOX_VERBOSE=1` to always print this dispatch summary regardless of wheth
 pip install cbcbox
 ```
 
+For Python-free downloads, see [standalone packages](docs/standalone.md) for
+CI snapshots, versioned release downloads, and how to switch between the
+generic and Haswell builds.
+
 ## Usage
 
 ### Command line
