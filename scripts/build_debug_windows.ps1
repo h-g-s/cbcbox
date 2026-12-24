@@ -8,7 +8,7 @@
 #   Flags:  -O1 -g -march=haswell -fno-omit-frame-pointer -DCOIN_AVX2=4
 #   Output: cbc_dist_debug_avx2\bin\cbc.exe
 #
-# All features: OpenBLAS (-O1 -g), AMD (SuiteSparse), Nauty, pthreads.
+# All features: OpenBLAS (-O1 -g), AMD (SuiteSparse), pthreads.
 # Note: AddressSanitizer is not available with MinGW64.
 #
 # Prerequisites:

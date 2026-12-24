@@ -15,7 +15,7 @@
 #                       Output: cbc_dist_debug/bin/cbc
 #
 # All builds include: OpenBLAS (-O1 -g, no sanitizer), AMD (SuiteSparse),
-# Nauty, pthreads.  OpenBLAS is always built without sanitizer flags to avoid
+# pthreads.  OpenBLAS is always built without sanitizer flags to avoid
 # false positives from hand-optimised BLAS kernels.
 #
 # Sanitizer options (Linux and macOS only; mutually exclusive):

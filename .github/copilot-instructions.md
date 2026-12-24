@@ -76,6 +76,10 @@ package contains only pre-built native binaries.
 
 ## Key Conventions
 
+- **Keep build artifacts out of Git.** Before committing, inspect the staged
+  files with `git diff --cached --name-status` and exclude generated objects,
+  binaries, build directories, cloned sources and downloaded source archives.
+  Keep intentional test fixtures and documentation assets.
 - **Tests are integration tests only.** They invoke the real `cbc` binary via
   `subprocess` and parse its stdout for `"Optimal - objective value X"` or
   `"Objective value: X"` lines.

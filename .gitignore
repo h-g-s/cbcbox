@@ -20,7 +20,9 @@ Cbc/
 SuiteSparse/
 OpenBLAS/
 nauty*/
+/nauty*.tar.gz
 # Build artefacts
+*.o
 _build_*/
 cbc_dist/
 _cbcbox_pkg/
