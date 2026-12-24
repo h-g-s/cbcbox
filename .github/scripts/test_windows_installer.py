@@ -63,8 +63,11 @@ def main(installer):
                 if result.returncode:
                     raise RuntimeError(f"{mode} installation failed: {result.returncode}")
                 installed.append((mode, hive, root))
-                if registry_value(hive, APPKEY, "InstallDir") != str(root):
-                    raise RuntimeError(f"{mode} installation registered in the wrong scope")
+                registered_dir = registry_value(hive, APPKEY, "InstallDir")
+                if registered_dir != str(root):
+                    raise RuntimeError(
+                        f"{mode} installation directory: expected {str(root)!r}, got {registered_dir!r}"
+                    )
                 if registry_value(hive, UNINSTALLKEY, "UninstallString") is None:
                     raise RuntimeError(f"{mode} uninstall registration is missing")
                 smoke_test(root, {"cbc_dist": "generic", "cbc_dist_avx2": "haswell"}, True)
@@ -96,7 +99,16 @@ def main(installer):
                 installed.remove((mode, hive, root))
         finally:
             for mode, _, root in reversed(installed):
-                subprocess.run(f'"{root / "uninstall.exe"}" /S /{mode} _?={root}', timeout=300)
+                uninstaller = root / "uninstall.exe"
+                if not uninstaller.is_file():
+                    print(f"Cleanup failed: {uninstaller} is missing", file=sys.stderr)
+                    continue
+                try:
+                    result = subprocess.run(f'"{uninstaller}" /S /{mode} _?={root}', timeout=300)
+                    if result.returncode:
+                        print(f"Cleanup failed: {mode} returned {result.returncode}", file=sys.stderr)
+                except (OSError, subprocess.TimeoutExpired) as exc:
+                    print(f"Cleanup failed: {exc}", file=sys.stderr)
     print("Both installer scopes, shortcuts, solver variants and uninstall verified")
 
 

@@ -10,15 +10,17 @@ Unicode True
 !define MULTIUSER_INSTALLMODE_DEFAULT_CURRENTUSER
 !define MULTIUSER_INSTALLMODE_COMMANDLINE
 !define MULTIUSER_INSTALLMODE_INSTDIR "cbcbox"
+!define MULTIUSER_INSTALLMODE_FUNCTION PreserveCommandLineInstallDir
 !define MULTIUSER_USE_PROGRAMFILES64
 !include "MultiUser.nsh"
 
 !define APPKEY "Software\cbcbox"
 !define UNINSTALLKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\cbcbox"
 
+Var CommandLineInstallDir
+
 Name "CBC Box ${APP_VERSION}"
 OutFile "${OUTPUT_FILE}"
-InstallDir "$LOCALAPPDATA\Programs\cbcbox"
 SetCompressor /SOLID lzma
 
 !define MUI_ABORTWARNING
@@ -34,6 +36,12 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
+Function PreserveCommandLineInstallDir
+  ${If} $CommandLineInstallDir != ""
+    StrCpy $INSTDIR $CommandLineInstallDir
+  ${EndIf}
+FunctionEnd
+
 Function .onInit
   ${IfNot} ${RunningX64}
     MessageBox MB_OK|MB_ICONSTOP "CBC Box requires 64-bit Windows."
@@ -41,6 +49,7 @@ Function .onInit
     Quit
   ${EndIf}
   SetRegView 64
+  StrCpy $CommandLineInstallDir $INSTDIR
   !insertmacro MULTIUSER_INIT
   IfSilent 0 done
     ${GetParameters} $0
