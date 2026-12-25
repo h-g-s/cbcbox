@@ -22,10 +22,10 @@ def registry_value(hive, key, name):
         return None
 
 
-def run_installer(executable, options, install_dir):
+def run_installer(executable, options, install_dir, timeout=300):
     # NSIS requires /D to be last and unquoted, including when the path has spaces.
     command = f'"{executable}" {options} /D={install_dir}'
-    return subprocess.run(command, timeout=300)
+    return subprocess.run(command, timeout=timeout)
 
 
 def shortcut(path):
@@ -54,6 +54,14 @@ def main(installer):
         result = run_installer(installer, "/S /CurrentUser", refused)
         if result.returncode == 0 or refused.exists():
             raise RuntimeError("Silent installation must require explicit license acceptance")
+
+        existing = work / "existing"
+        existing.mkdir()
+        marker = existing / "user-data.txt"
+        marker.write_text("keep", encoding="utf-8")
+        result = run_installer(installer, "/S /CurrentUser /ACCEPTLICENSE", existing, timeout=30)
+        if result.returncode == 0 or marker.read_text(encoding="utf-8") != "keep":
+            raise RuntimeError("Silent installation must not overwrite an existing directory")
 
         installed = []
         try:
@@ -84,7 +92,7 @@ def main(installer):
                     raise RuntimeError(f"{mode} uninstall shortcut is missing")
                 (root / "generic/user-data.txt").write_text("keep", encoding="utf-8")
                 duplicate = work / f"{mode}-duplicate"
-                if run_installer(installer, f"/S /{mode} /ACCEPTLICENSE", duplicate).returncode == 0:
+                if run_installer(installer, f"/S /{mode} /ACCEPTLICENSE", duplicate, timeout=30).returncode == 0:
                     raise RuntimeError(f"{mode} installation overwrote an existing registration")
             for mode, hive, root in reversed(installed):
                 command = f'"{root / "uninstall.exe"}" /S /{mode} _?={root}'

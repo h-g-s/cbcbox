@@ -44,12 +44,27 @@ FunctionEnd
 
 Function .onInit
   ${IfNot} ${RunningX64}
+    IfSilent +2
     MessageBox MB_OK|MB_ICONSTOP "CBC Box requires 64-bit Windows."
     SetErrorLevel 1
     Quit
   ${EndIf}
   SetRegView 64
   StrCpy $CommandLineInstallDir $INSTDIR
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/AllUsers" $1
+  ${IfNot} ${Errors}
+    UserInfo::GetAccountType
+    Pop $1
+    ${If} $1 != "Admin"
+    ${AndIf} $1 != "Power"
+      IfSilent +2
+      MessageBox MB_OK|MB_ICONSTOP "Administrator privileges are required for a system-wide installation."
+      SetErrorLevel 1
+      Quit
+    ${EndIf}
+  ${EndIf}
   !insertmacro MULTIUSER_INIT
   IfSilent 0 done
     ${GetParameters} $0
@@ -65,6 +80,7 @@ FunctionEnd
 Section "CBC Box"
   ReadRegStr $2 SHCTX "${APPKEY}" "InstallDir"
   ${If} $2 != ""
+    IfSilent +2
     MessageBox MB_OK|MB_ICONSTOP "CBC Box is already installed in this scope. Uninstall it before installing another version."
     SetErrorLevel 1
     Abort
@@ -78,11 +94,13 @@ Section "CBC Box"
   ${EndIf}
   ${If} $0 != ""
   ${AndIf} $0 == $INSTDIR
+    IfSilent +2
     MessageBox MB_OK|MB_ICONSTOP "The other installation scope already uses this directory. Choose a different directory."
     SetErrorLevel 1
     Abort
   ${EndIf}
   IfFileExists "$INSTDIR\." 0 directory_empty
+    IfSilent +2
     MessageBox MB_OK|MB_ICONSTOP "Choose a new installation directory to avoid overwriting existing files."
     SetErrorLevel 1
     Abort
@@ -93,6 +111,7 @@ Section "CBC Box"
   File /r "${PAYLOAD_GLOB}"
   WriteUninstaller "$INSTDIR\uninstall.exe"
   ${If} ${Errors}
+    IfSilent +2
     MessageBox MB_OK|MB_ICONSTOP "Failed to write the installation or uninstaller."
     SetErrorLevel 1
     Abort
@@ -101,6 +120,7 @@ Section "CBC Box"
   ClearErrors
   WriteRegStr SHCTX "${APPKEY}" "InstallDir" "$INSTDIR"
   ${If} ${Errors}
+    IfSilent +2
     MessageBox MB_OK|MB_ICONSTOP "Failed to register CBC Box. Remove the installation files from $INSTDIR manually."
     SetErrorLevel 1
     Abort
@@ -115,6 +135,7 @@ Section "CBC Box"
   WriteRegDWORD SHCTX "${UNINSTALLKEY}" "NoModify" 1
   WriteRegDWORD SHCTX "${UNINSTALLKEY}" "NoRepair" 1
   ${If} ${Errors}
+    IfSilent +2
     MessageBox MB_OK|MB_ICONSTOP "Failed to register CBC Box. Run the uninstaller in the installation directory to remove it."
     SetErrorLevel 1
     Abort
@@ -129,6 +150,7 @@ Section "CBC Box"
   CreateShortcut "$SMPROGRAMS\CBC Box\Uninstall CBC Box.lnk" \
     "$INSTDIR\uninstall.exe" "$1"
   ${If} ${Errors}
+    IfSilent +2
     MessageBox MB_OK|MB_ICONSTOP "Failed to create the Start menu shortcuts."
     SetErrorLevel 1
     Abort
@@ -137,11 +159,26 @@ SectionEnd
 
 Function un.onInit
   SetRegView 64
+  ${un.GetParameters} $0
+  ClearErrors
+  ${un.GetOptions} $0 "/AllUsers" $1
+  ${IfNot} ${Errors}
+    UserInfo::GetAccountType
+    Pop $1
+    ${If} $1 != "Admin"
+    ${AndIf} $1 != "Power"
+      IfSilent +2
+      MessageBox MB_OK|MB_ICONSTOP "Administrator privileges are required to uninstall the system-wide installation."
+      SetErrorLevel 1
+      Quit
+    ${EndIf}
+  ${EndIf}
   !insertmacro MULTIUSER_UNINIT
   ReadRegStr $0 HKLM "${APPKEY}" "InstallDir"
   ${If} $0 != ""
   ${AndIf} $0 == $INSTDIR
     ${If} $MultiUser.Privileges != "Admin"
+      IfSilent +2
       MessageBox MB_OK|MB_ICONSTOP "Administrator privileges are required to uninstall the system-wide installation."
       SetErrorLevel 1
       Quit
@@ -151,6 +188,7 @@ Function un.onInit
     ReadRegStr $0 HKCU "${APPKEY}" "InstallDir"
     ${If} $0 == ""
     ${OrIf} $0 != $INSTDIR
+      IfSilent +2
       MessageBox MB_OK|MB_ICONSTOP "This installation is not registered for the current user or this computer."
       SetErrorLevel 1
       Quit
