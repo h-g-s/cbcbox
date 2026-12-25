@@ -45,7 +45,7 @@ or separate installation steps are needed.
 
 <!-- PERF_SPEEDUP_START -->
 
-The AVX2/Haswell build is **~3.2×** faster than the generic build on average (geometric mean across 30 instances, 3 x86_64 platforms: Darwin x86_64, Linux x86_64, Windows AMD64).
+The AVX2/Haswell build is **~3.2×** faster than the generic build on average (geometric mean across 30 instances, 2 x86_64 platforms: Darwin x86_64, Linux x86_64).
 
 <!-- PERF_SPEEDUP_END -->
 
@@ -373,21 +373,19 @@ Geometric mean solve time (seconds) across all test instances.
 
 | Platform | generic (s) | avx2 (s) | avx2 speedup |
 |---|---|---|---|
-| Linux aarch64 | 57.92 | — | — |
-| Darwin x86_64 | 83.65 | 26.63 | 3.14× |
-| Darwin arm64 | 65.39 | — | — |
-| Linux x86_64 | 41.72 | 14.58 | 2.86× |
-| Windows AMD64 | 55.84 | 16.00 | 3.49× |
+| Linux aarch64 | 58.64 | — | — |
+| Darwin x86_64 | 87.19 | 28.95 | 3.01× |
+| Darwin arm64 | 66.22 | — | — |
+| Linux x86_64 | 62.80 | 18.94 | 3.31× |
 
 ### 3 threads
 
 | Platform | generic (s) | avx2 (s) | avx2 speedup |
 |---|---|---|---|
-| Linux aarch64 | 34.91 | — | — |
-| Darwin x86_64 | 43.89 | 13.43 | 3.27× |
-| Darwin arm64 | 36.44 | — | — |
-| Linux x86_64 | 26.92 | 8.95 | 3.01× |
-| Windows AMD64 | 34.55 | 9.96 | 3.47× |
+| Linux aarch64 | 35.55 | — | — |
+| Darwin x86_64 | 46.21 | 15.73 | 2.94× |
+| Darwin arm64 | 35.30 | — | — |
+| Linux x86_64 | 40.40 | 11.11 | 3.64× |
 
 ## Per-instance results
 
@@ -395,391 +393,331 @@ Geometric mean solve time (seconds) across all test instances.
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 30.32 | 16.42 | 1.85× |
-| Darwin x86_64 | avx2 | 14.60 | 7.61 | 1.92× |
-| Darwin x86_64 | generic | 40.11 | 16.89 | 2.37× |
-| Darwin arm64 | generic | 30.10 | 17.12 | 1.76× |
-| Linux x86_64 | avx2 | 8.71 | 4.76 | 1.83× |
-| Linux x86_64 | generic | 23.09 | 12.74 | 1.81× |
-| Windows AMD64 | avx2 | 9.71 | 5.47 | 1.78× |
-| Windows AMD64 | generic | 19.24 | 20.87 | 0.92× |
+| Linux aarch64 | generic | 31.63 | 16.63 | 1.90× |
+| Darwin x86_64 | avx2 | 14.43 | 7.23 | 2.00× |
+| Darwin x86_64 | generic | 39.47 | 21.03 | 1.88× |
+| Darwin arm64 | generic | 36.48 | 17.57 | 2.08× |
+| Linux x86_64 | avx2 | 10.93 | 5.67 | 1.93× |
+| Linux x86_64 | generic | 33.63 | 18.90 | 1.78× |
 
 ### `sprint_hidden06_j`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 186.72 | 188.32 | 0.99× |
-| Darwin x86_64 | avx2 | 87.97 | 71.70 | 1.23× |
-| Darwin x86_64 | generic | 224.57 | 212.05 | 1.06× |
-| Darwin arm64 | generic | 219.12 | 213.59 | 1.03× |
-| Linux x86_64 | avx2 | 45.56 | 46.73 | 0.98× |
-| Linux x86_64 | generic | 133.40 | 133.61 | 1.00× |
-| Windows AMD64 | avx2 | 53.88 | 54.38 | 0.99× |
-| Windows AMD64 | generic | 180.93 | 184.09 | 0.98× |
+| Linux aarch64 | generic | 191.74 | 190.28 | 1.01× |
+| Darwin x86_64 | avx2 | 87.95 | 82.20 | 1.07× |
+| Darwin x86_64 | generic | 254.35 | 212.08 | 1.20× |
+| Darwin arm64 | generic | 238.75 | 199.69 | 1.20× |
+| Linux x86_64 | avx2 | 56.86 | 56.99 | 1.00× |
+| Linux x86_64 | generic | 218.26 | 219.92 | 0.99× |
 
 ### `air03`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 48.80 | 48.97 | 1.00× |
-| Darwin x86_64 | avx2 | 11.17 | 10.45 | 1.07× |
-| Darwin x86_64 | generic | 62.89 | 63.53 | 0.99× |
-| Darwin arm64 | generic | 45.27 | 47.48 | 0.95× |
-| Linux x86_64 | avx2 | 8.29 | 8.49 | 0.98× |
-| Linux x86_64 | generic | 41.19 | 40.84 | 1.01× |
-| Windows AMD64 | avx2 | 7.15 | 7.23 | 0.99× |
-| Windows AMD64 | generic | 65.81 | 64.93 | 1.01× |
+| Linux aarch64 | generic | 48.71 | 48.75 | 1.00× |
+| Darwin x86_64 | avx2 | 12.04 | 12.31 | 0.98× |
+| Darwin x86_64 | generic | 66.55 | 63.53 | 1.05× |
+| Darwin arm64 | generic | 48.63 | 47.14 | 1.03× |
+| Linux x86_64 | avx2 | 12.30 | 12.40 | 0.99× |
+| Linux x86_64 | generic | 57.88 | 58.57 | 0.99× |
 
 ### `air04`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 210.97 | 173.19 | 1.22× |
-| Darwin x86_64 | avx2 | 68.42 | 47.37 | 1.44× |
-| Darwin x86_64 | generic | 269.10 | 212.27 | 1.27× |
-| Darwin arm64 | generic | 185.22 | 171.08 | 1.08× |
-| Linux x86_64 | avx2 | 42.00 | 37.77 | 1.11× |
-| Linux x86_64 | generic | 171.72 | 133.68 | 1.28× |
-| Windows AMD64 | avx2 | 40.40 | 36.17 | 1.12× |
-| Windows AMD64 | generic | 250.89 | 186.85 | 1.34× |
+| Linux aarch64 | generic | 212.78 | 172.52 | 1.23× |
+| Darwin x86_64 | avx2 | 72.99 | 57.27 | 1.27× |
+| Darwin x86_64 | generic | 259.97 | 242.78 | 1.07× |
+| Darwin arm64 | generic | 206.21 | 169.67 | 1.22× |
+| Linux x86_64 | avx2 | 54.32 | 50.17 | 1.08× |
+| Linux x86_64 | generic | 253.53 | 200.19 | 1.27× |
 
 ### `air05`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 83.99 | 69.31 | 1.21× |
-| Darwin x86_64 | avx2 | 41.46 | 34.93 | 1.19× |
-| Darwin x86_64 | generic | 178.81 | 147.62 | 1.21× |
-| Darwin arm64 | generic | 128.77 | 122.10 | 1.05× |
-| Linux x86_64 | avx2 | 20.18 | 15.96 | 1.26× |
-| Linux x86_64 | generic | 67.27 | 57.17 | 1.18× |
-| Windows AMD64 | avx2 | 21.49 | 15.82 | 1.36× |
-| Windows AMD64 | generic | 92.23 | 80.15 | 1.15× |
+| Linux aarch64 | generic | 84.68 | 69.90 | 1.21× |
+| Darwin x86_64 | avx2 | 46.80 | 36.05 | 1.30× |
+| Darwin x86_64 | generic | 180.67 | 149.38 | 1.21× |
+| Darwin arm64 | generic | 126.28 | 115.58 | 1.09× |
+| Linux x86_64 | avx2 | 25.95 | 20.70 | 1.25× |
+| Linux x86_64 | generic | 98.30 | 84.59 | 1.16× |
 
 ### `nw04`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 79.85 | 81.01 | 0.99× |
-| Darwin x86_64 | avx2 | 24.12 | 16.74 | 1.44× |
-| Darwin x86_64 | generic | 132.57 | 102.22 | 1.30× |
-| Darwin arm64 | generic | 95.79 | 96.13 | 1.00× |
-| Linux x86_64 | avx2 | 13.41 | 13.90 | 0.96× |
-| Linux x86_64 | generic | 66.22 | 67.07 | 0.99× |
-| Windows AMD64 | avx2 | 12.43 | 12.32 | 1.01× |
-| Windows AMD64 | generic | 100.38 | 100.48 | 1.00× |
+| Linux aarch64 | generic | 80.64 | 81.36 | 0.99× |
+| Darwin x86_64 | avx2 | 23.94 | 19.97 | 1.20× |
+| Darwin x86_64 | generic | 138.62 | 98.07 | 1.41× |
+| Darwin arm64 | generic | 93.11 | 79.42 | 1.17× |
+| Linux x86_64 | avx2 | 19.08 | 19.27 | 0.99× |
+| Linux x86_64 | generic | 91.95 | 93.09 | 0.99× |
 
 ### `mzzv11`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 320.74 | 396.97 | 0.81× |
-| Darwin x86_64 | avx2 | 324.91 | 171.89 | 1.89× |
-| Darwin x86_64 | generic | 805.38 | 479.27 | 1.68× |
-| Darwin arm64 | generic | 560.71 | 382.95 | 1.46× |
-| Linux x86_64 | avx2 | 102.11 | 131.28 | 0.78× |
-| Linux x86_64 | generic | 227.11 | 286.74 | 0.79× |
-| Windows AMD64 | avx2 | 107.21 | 131.34 | 0.82× |
-| Windows AMD64 | generic | 304.35 | 231.33 | 1.32× |
+| Linux aarch64 | generic | 328.87 | 405.90 | 0.81× |
+| Darwin x86_64 | avx2 | 340.11 | 211.30 | 1.61× |
+| Darwin x86_64 | generic | 806.75 | 448.55 | 1.80× |
+| Darwin arm64 | generic | 570.56 | 390.73 | 1.46× |
+| Linux x86_64 | avx2 | 122.16 | 154.50 | 0.79× |
+| Linux x86_64 | generic | 332.14 | 422.38 | 0.79× |
 
 ### `trd445c`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 2.08 | 2.11 | 0.99× |
-| Darwin x86_64 | avx2 | 0.92 | 0.84 | 1.10× |
-| Darwin x86_64 | generic | 1.99 | 1.95 | 1.02× |
-| Darwin arm64 | generic | 1.54 | 1.37 | 1.13× |
-| Linux x86_64 | avx2 | 0.59 | 0.64 | 0.92× |
-| Linux x86_64 | generic | 1.56 | 1.60 | 0.97× |
-| Windows AMD64 | avx2 | 0.71 | 0.71 | 1.01× |
-| Windows AMD64 | generic | 1.63 | 1.65 | 0.99× |
+| Linux aarch64 | generic | 2.11 | 2.13 | 0.99× |
+| Darwin x86_64 | avx2 | 0.85 | 0.74 | 1.15× |
+| Darwin x86_64 | generic | 2.23 | 2.27 | 0.98× |
+| Darwin arm64 | generic | 1.53 | 1.44 | 1.07× |
+| Linux x86_64 | avx2 | 0.77 | 0.79 | 0.98× |
+| Linux x86_64 | generic | 2.33 | 2.39 | 0.98× |
 
 ### `nursesched-sprint02`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 159.69 | 161.82 | 0.99× |
-| Darwin x86_64 | avx2 | 63.60 | 53.24 | 1.19× |
-| Darwin x86_64 | generic | 199.20 | 192.79 | 1.03× |
-| Darwin arm64 | generic | 154.72 | 176.43 | 0.88× |
-| Linux x86_64 | avx2 | 36.43 | 37.69 | 0.97× |
-| Linux x86_64 | generic | 110.56 | 113.54 | 0.97× |
-| Windows AMD64 | avx2 | 43.09 | 42.58 | 1.01× |
-| Windows AMD64 | generic | 179.36 | 164.86 | 1.09× |
+| Linux aarch64 | generic | 160.36 | 162.02 | 0.99× |
+| Darwin x86_64 | avx2 | 69.22 | 57.10 | 1.21× |
+| Darwin x86_64 | generic | 195.75 | 197.18 | 0.99× |
+| Darwin arm64 | generic | 167.81 | 167.80 | 1.00× |
+| Linux x86_64 | avx2 | 45.99 | 46.60 | 0.99× |
+| Linux x86_64 | generic | 182.90 | 186.46 | 0.98× |
 
 ### `stein45`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 36.58 | 153.16 | 0.24× |
-| Darwin x86_64 | avx2 | 15.38 | 69.70 | 0.22× |
-| Darwin x86_64 | generic | 40.68 | 243.76 | 0.17× |
-| Darwin arm64 | generic | 30.38 | 153.37 | 0.20× |
-| Linux x86_64 | avx2 | 10.12 | 37.19 | 0.27× |
-| Linux x86_64 | generic | 26.65 | 138.43 | 0.19× |
-| Windows AMD64 | avx2 | 11.36 | 67.57 | 0.17× |
-| Windows AMD64 | generic | 32.09 | 183.63 | 0.17× |
+| Linux aarch64 | generic | 36.71 | 156.90 | 0.23× |
+| Darwin x86_64 | avx2 | 17.72 | 77.96 | 0.23× |
+| Darwin x86_64 | generic | 41.53 | 255.99 | 0.16× |
+| Darwin arm64 | generic | 29.90 | 152.55 | 0.20× |
+| Linux x86_64 | avx2 | 12.99 | 44.73 | 0.29× |
+| Linux x86_64 | generic | 38.75 | 192.24 | 0.20× |
 
 ### `neos-810286`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 35.19 | 35.27 | 1.00× |
-| Darwin x86_64 | avx2 | 15.36 | 14.67 | 1.05× |
-| Darwin x86_64 | generic | 46.61 | 45.19 | 1.03× |
-| Darwin arm64 | generic | 42.80 | 40.59 | 1.05× |
-| Linux x86_64 | avx2 | 9.07 | 9.57 | 0.95× |
-| Linux x86_64 | generic | 24.11 | 25.44 | 0.95× |
-| Windows AMD64 | avx2 | 9.82 | 10.28 | 0.96× |
-| Windows AMD64 | generic | 29.87 | 31.44 | 0.95× |
+| Linux aarch64 | generic | 35.20 | 36.16 | 0.97× |
+| Darwin x86_64 | avx2 | 18.95 | 17.22 | 1.10× |
+| Darwin x86_64 | generic | 45.06 | 41.42 | 1.09× |
+| Darwin arm64 | generic | 38.74 | 38.54 | 1.01× |
+| Linux x86_64 | avx2 | 11.66 | 12.27 | 0.95× |
+| Linux x86_64 | generic | 37.58 | 39.66 | 0.95× |
 
 ### `neos-1281048`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 32.30 | 20.60 | 1.57× |
-| Darwin x86_64 | avx2 | 13.12 | 8.53 | 1.54× |
-| Darwin x86_64 | generic | 34.97 | 34.08 | 1.03× |
-| Darwin arm64 | generic | 28.23 | 23.00 | 1.23× |
-| Linux x86_64 | avx2 | 9.44 | 5.71 | 1.65× |
-| Linux x86_64 | generic | 23.81 | 16.91 | 1.41× |
-| Windows AMD64 | avx2 | 10.24 | 6.41 | 1.60× |
-| Windows AMD64 | generic | 31.10 | 35.06 | 0.89× |
+| Linux aarch64 | generic | 32.35 | 20.64 | 1.57× |
+| Darwin x86_64 | avx2 | 14.55 | 10.98 | 1.32× |
+| Darwin x86_64 | generic | 34.00 | 31.48 | 1.08× |
+| Darwin arm64 | generic | 29.43 | 24.45 | 1.20× |
+| Linux x86_64 | avx2 | 11.62 | 6.83 | 1.70× |
+| Linux x86_64 | generic | 34.46 | 24.61 | 1.40× |
 
 ### `j3050_8`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 6.19 | 7.45 | 0.83× |
-| Darwin x86_64 | avx2 | 3.41 | 4.83 | 0.71× |
-| Darwin x86_64 | generic | 8.30 | 14.13 | 0.59× |
-| Darwin arm64 | generic | 7.19 | 12.12 | 0.59× |
-| Linux x86_64 | avx2 | 1.64 | 2.01 | 0.82× |
-| Linux x86_64 | generic | 4.64 | 6.05 | 0.77× |
-| Windows AMD64 | avx2 | 2.00 | 2.46 | 0.81× |
-| Windows AMD64 | generic | 5.44 | 7.00 | 0.78× |
+| Linux aarch64 | generic | 6.31 | 7.62 | 0.83× |
+| Darwin x86_64 | avx2 | 3.87 | 5.10 | 0.76× |
+| Darwin x86_64 | generic | 9.06 | 14.94 | 0.61× |
+| Darwin arm64 | generic | 7.09 | 10.93 | 0.65× |
+| Linux x86_64 | avx2 | 2.03 | 2.41 | 0.84× |
+| Linux x86_64 | generic | 6.90 | 8.85 | 0.78× |
 
 ### `qiu`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 477.13 | 36.62 | 13.03× |
-| Darwin x86_64 | avx2 | 120.21 | 13.69 | 8.78× |
-| Darwin x86_64 | generic | 307.18 | 39.55 | 7.77× |
-| Darwin arm64 | generic | 259.12 | 34.29 | 7.56× |
-| Linux x86_64 | avx2 | 140.75 | 10.61 | 13.27× |
-| Linux x86_64 | generic | 334.91 | 26.33 | 12.72× |
-| Windows AMD64 | avx2 | 141.48 | 11.89 | 11.90× |
-| Windows AMD64 | generic | 347.80 | 27.99 | 12.43× |
+| Linux aarch64 | generic | 479.58 | 39.75 | 12.06× |
+| Darwin x86_64 | avx2 | 139.75 | 15.81 | 8.84× |
+| Darwin x86_64 | generic | 326.40 | 36.11 | 9.04× |
+| Darwin arm64 | generic | 267.15 | 29.19 | 9.15× |
+| Linux x86_64 | avx2 | 176.51 | 11.30 | 15.62× |
+| Linux x86_64 | generic | 502.56 | 43.97 | 11.43× |
 
 ### `gesa2-o`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 7.77 | 9.48 | 0.82× |
-| Darwin x86_64 | avx2 | 3.78 | 3.43 | 1.10× |
-| Darwin x86_64 | generic | 10.73 | 11.75 | 0.91× |
-| Darwin arm64 | generic | 9.52 | 7.71 | 1.23× |
-| Linux x86_64 | avx2 | 2.01 | 2.54 | 0.79× |
-| Linux x86_64 | generic | 5.61 | 7.28 | 0.77× |
-| Windows AMD64 | avx2 | 2.39 | 2.99 | 0.80× |
-| Windows AMD64 | generic | 7.27 | 7.33 | 0.99× |
+| Linux aarch64 | generic | 7.91 | 9.69 | 0.82× |
+| Darwin x86_64 | avx2 | 4.76 | 4.07 | 1.17× |
+| Darwin x86_64 | generic | 12.57 | 10.57 | 1.19× |
+| Darwin arm64 | generic | 8.50 | 7.90 | 1.08× |
+| Linux x86_64 | avx2 | 2.53 | 3.09 | 0.82× |
+| Linux x86_64 | generic | 8.35 | 10.60 | 0.79× |
 
 ### `pk1`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 113.39 | 5.27 | 21.53× |
-| Darwin x86_64 | avx2 | 45.84 | 3.21 | 14.26× |
-| Darwin x86_64 | generic | 109.26 | 7.84 | 13.94× |
-| Darwin arm64 | generic | 87.39 | 4.25 | 20.55× |
-| Linux x86_64 | avx2 | 30.06 | 1.65 | 18.27× |
-| Linux x86_64 | generic | 86.10 | 4.88 | 17.64× |
-| Windows AMD64 | avx2 | 33.92 | 2.10 | 16.19× |
-| Windows AMD64 | generic | 89.63 | 5.17 | 17.34× |
+| Linux aarch64 | generic | 112.89 | 5.38 | 21.00× |
+| Darwin x86_64 | avx2 | 55.58 | 3.42 | 16.28× |
+| Darwin x86_64 | generic | 135.09 | 6.67 | 20.26× |
+| Darwin arm64 | generic | 86.48 | 4.71 | 18.34× |
+| Linux x86_64 | avx2 | 41.29 | 2.14 | 19.25× |
+| Linux x86_64 | generic | 123.38 | 6.88 | 17.93× |
 
 ### `mas76`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 97.60 | 3.72 | 26.23× |
-| Darwin x86_64 | avx2 | 38.25 | 2.10 | 18.18× |
-| Darwin x86_64 | generic | 103.21 | 5.39 | 19.14× |
-| Darwin arm64 | generic | 79.04 | 3.74 | 21.12× |
-| Linux x86_64 | avx2 | 25.55 | 0.85 | 30.09× |
-| Linux x86_64 | generic | 69.68 | 3.13 | 22.23× |
-| Windows AMD64 | avx2 | 28.86 | 0.99 | 29.29× |
-| Windows AMD64 | generic | 74.09 | 3.93 | 18.86× |
+| Linux aarch64 | generic | 97.42 | 3.84 | 25.36× |
+| Darwin x86_64 | avx2 | 48.56 | 3.12 | 15.55× |
+| Darwin x86_64 | generic | 116.64 | 4.98 | 23.41× |
+| Darwin arm64 | generic | 67.32 | 4.41 | 15.25× |
+| Linux x86_64 | avx2 | 39.44 | 1.00 | 39.46× |
+| Linux x86_64 | generic | 107.28 | 4.74 | 22.63× |
 
 ### `app1-1`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 15.41 | 13.51 | 1.14× |
-| Darwin x86_64 | avx2 | 10.24 | 8.10 | 1.26× |
-| Darwin x86_64 | generic | 38.48 | 25.30 | 1.52× |
-| Darwin arm64 | generic | 24.60 | 19.73 | 1.25× |
-| Linux x86_64 | avx2 | 3.38 | 2.96 | 1.14× |
-| Linux x86_64 | generic | 9.16 | 8.09 | 1.13× |
-| Windows AMD64 | avx2 | 3.78 | 3.30 | 1.15× |
-| Windows AMD64 | generic | 11.94 | 10.49 | 1.14× |
+| Linux aarch64 | generic | 15.55 | 13.58 | 1.14× |
+| Darwin x86_64 | avx2 | 12.66 | 9.69 | 1.31× |
+| Darwin x86_64 | generic | 37.31 | 26.85 | 1.39× |
+| Darwin arm64 | generic | 26.87 | 19.86 | 1.35× |
+| Linux x86_64 | avx2 | 4.53 | 3.90 | 1.16× |
+| Linux x86_64 | generic | 14.98 | 13.36 | 1.12× |
 
 ### `eil33-2`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 274.25 | 399.92 | 0.69× |
-| Darwin x86_64 | avx2 | 84.11 | 51.77 | 1.62× |
-| Darwin x86_64 | generic | 286.04 | 198.97 | 1.44× |
-| Darwin arm64 | generic | 233.38 | 168.45 | 1.39× |
-| Linux x86_64 | avx2 | 66.05 | 91.01 | 0.73× |
-| Linux x86_64 | generic | 196.76 | 326.94 | 0.60× |
-| Windows AMD64 | avx2 | 75.61 | 118.74 | 0.64× |
-| Windows AMD64 | generic | 253.79 | 428.76 | 0.59× |
+| Linux aarch64 | generic | 279.86 | 401.10 | 0.70× |
+| Darwin x86_64 | avx2 | 93.75 | 63.28 | 1.48× |
+| Darwin x86_64 | generic | 266.93 | 193.73 | 1.38× |
+| Darwin arm64 | generic | 245.96 | 160.10 | 1.54× |
+| Linux x86_64 | avx2 | 85.34 | 110.28 | 0.77× |
+| Linux x86_64 | generic | 292.20 | 483.25 | 0.60× |
 
 ### `fiber`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 7.92 | 12.30 | 0.64× |
-| Darwin x86_64 | avx2 | 3.97 | 5.02 | 0.79× |
-| Darwin x86_64 | generic | 12.02 | 14.54 | 0.83× |
-| Darwin arm64 | generic | 8.45 | 13.71 | 0.62× |
-| Linux x86_64 | avx2 | 1.81 | 2.87 | 0.63× |
-| Linux x86_64 | generic | 5.99 | 9.96 | 0.60× |
-| Windows AMD64 | avx2 | 2.12 | 2.97 | 0.71× |
-| Windows AMD64 | generic | 7.90 | 11.15 | 0.71× |
+| Linux aarch64 | generic | 8.02 | 12.56 | 0.64× |
+| Darwin x86_64 | avx2 | 4.53 | 5.72 | 0.79× |
+| Darwin x86_64 | generic | 11.25 | 16.51 | 0.68× |
+| Darwin arm64 | generic | 9.68 | 12.11 | 0.80× |
+| Linux x86_64 | avx2 | 2.30 | 3.66 | 0.63× |
+| Linux x86_64 | generic | 8.93 | 14.81 | 0.60× |
 
 ### `neos-2987310-joes`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 40.60 | 40.16 | 1.01× |
-| Darwin x86_64 | avx2 | 15.77 | 15.91 | 0.99× |
-| Darwin x86_64 | generic | 49.03 | 42.94 | 1.14× |
-| Darwin arm64 | generic | 33.78 | 38.88 | 0.87× |
-| Linux x86_64 | avx2 | 9.07 | 9.44 | 0.96× |
-| Linux x86_64 | generic | 25.77 | 26.34 | 0.98× |
-| Windows AMD64 | avx2 | 11.87 | 11.52 | 1.03× |
-| Windows AMD64 | generic | 33.96 | 33.86 | 1.00× |
+| Linux aarch64 | generic | 41.07 | 41.35 | 0.99× |
+| Darwin x86_64 | avx2 | 16.78 | 19.29 | 0.87× |
+| Darwin x86_64 | generic | 40.49 | 44.76 | 0.90× |
+| Darwin arm64 | generic | 37.61 | 34.25 | 1.10× |
+| Linux x86_64 | avx2 | 11.56 | 12.23 | 0.95× |
+| Linux x86_64 | generic | 41.49 | 41.86 | 0.99× |
 
 ### `neos-827175`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 11.74 | 11.97 | 0.98× |
-| Darwin x86_64 | avx2 | — | 4.55 | — |
-| Darwin x86_64 | generic | — | 10.74 | — |
-| Darwin arm64 | generic | — | 10.62 | — |
-| Linux x86_64 | avx2 | 3.40 | 3.57 | 0.95× |
-| Linux x86_64 | generic | 7.87 | 8.19 | 0.96× |
-| Windows AMD64 | avx2 | 3.54 | 3.62 | 0.98× |
-| Windows AMD64 | generic | 9.31 | 9.14 | 1.02× |
+| Linux aarch64 | generic | 12.04 | 12.45 | 0.97× |
+| Darwin x86_64 | avx2 | — | 6.02 | — |
+| Darwin x86_64 | generic | — | 12.97 | — |
+| Darwin arm64 | generic | — | 10.06 | — |
+| Linux x86_64 | avx2 | 4.14 | 4.42 | 0.94× |
+| Linux x86_64 | generic | 11.40 | 11.80 | 0.97× |
 
 ### `neos-3083819-nubu`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 38.66 | 15.77 | 2.45× |
-| Darwin x86_64 | avx2 | 22.20 | 7.83 | 2.83× |
-| Darwin x86_64 | generic | 65.87 | 17.43 | 3.78× |
-| Darwin arm64 | generic | 61.36 | 18.05 | 3.40× |
-| Linux x86_64 | avx2 | 11.13 | 4.99 | 2.23× |
-| Linux x86_64 | generic | 27.61 | 11.95 | 2.31× |
-| Windows AMD64 | avx2 | 12.39 | 4.96 | 2.50× |
-| Windows AMD64 | generic | 34.58 | 13.39 | 2.58× |
+| Linux aarch64 | generic | 39.85 | 16.15 | 2.47× |
+| Darwin x86_64 | avx2 | 22.83 | 10.25 | 2.23× |
+| Darwin x86_64 | generic | 69.55 | 21.39 | 3.25× |
+| Darwin arm64 | generic | 59.79 | 18.73 | 3.19× |
+| Linux x86_64 | avx2 | 13.55 | 5.33 | 2.54× |
+| Linux x86_64 | generic | 41.68 | 18.75 | 2.22× |
 
 ### `markshare_4_0`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 122.22 | 2.59 | 47.20× |
-| Darwin x86_64 | avx2 | 54.26 | 2.46 | 22.05× |
-| Darwin x86_64 | generic | 149.87 | 5.64 | 26.58× |
-| Darwin arm64 | generic | 81.95 | 4.06 | 20.20× |
-| Linux x86_64 | avx2 | 26.92 | 0.61 | 43.85× |
-| Linux x86_64 | generic | 73.92 | 2.04 | 36.17× |
-| Windows AMD64 | avx2 | 29.67 | 0.77 | 38.35× |
-| Windows AMD64 | generic | 77.25 | 2.41 | 32.03× |
+| Linux aarch64 | generic | 124.69 | 2.70 | 46.17× |
+| Darwin x86_64 | avx2 | 56.90 | 2.85 | 19.97× |
+| Darwin x86_64 | generic | 145.09 | 6.73 | 21.56× |
+| Darwin arm64 | generic | 82.76 | 4.01 | 20.65× |
+| Linux x86_64 | avx2 | 45.59 | 0.74 | 61.20× |
+| Linux x86_64 | generic | 121.73 | 2.95 | 41.32× |
 
 ### `irp`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 24.24 | 24.68 | 0.98× |
-| Darwin x86_64 | avx2 | 11.22 | 11.02 | 1.02× |
-| Darwin x86_64 | generic | 64.17 | 60.28 | 1.06× |
-| Darwin arm64 | generic | 51.10 | 62.54 | 0.82× |
-| Linux x86_64 | avx2 | 4.27 | 4.44 | 0.96× |
-| Linux x86_64 | generic | 19.60 | 19.96 | 0.98× |
-| Windows AMD64 | avx2 | 3.97 | 4.13 | 0.96× |
-| Windows AMD64 | generic | 30.36 | 30.79 | 0.99× |
+| Linux aarch64 | generic | 24.33 | 24.63 | 0.99× |
+| Darwin x86_64 | avx2 | 11.95 | 12.89 | 0.93× |
+| Darwin x86_64 | generic | 66.09 | 71.78 | 0.92× |
+| Darwin arm64 | generic | 53.16 | 53.43 | 1.00× |
+| Linux x86_64 | avx2 | 6.09 | 6.32 | 0.96× |
+| Linux x86_64 | generic | 26.95 | 27.58 | 0.98× |
 
 ### `qap10`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 164.55 | 138.56 | 1.19× |
-| Darwin x86_64 | avx2 | 77.00 | 52.39 | 1.47× |
-| Darwin x86_64 | generic | 169.52 | 137.02 | 1.24× |
-| Darwin arm64 | generic | 163.23 | 148.25 | 1.10× |
-| Linux x86_64 | avx2 | 57.98 | 56.95 | 1.02× |
-| Linux x86_64 | generic | 131.34 | 128.44 | 1.02× |
-| Windows AMD64 | avx2 | 62.30 | 61.09 | 1.02× |
-| Windows AMD64 | generic | 154.01 | 150.72 | 1.02× |
+| Linux aarch64 | generic | 164.63 | 139.24 | 1.18× |
+| Darwin x86_64 | avx2 | 69.04 | 63.59 | 1.09× |
+| Darwin x86_64 | generic | 199.44 | 163.36 | 1.22× |
+| Darwin arm64 | generic | 162.04 | 136.17 | 1.19× |
+| Linux x86_64 | avx2 | 73.66 | 72.58 | 1.01× |
+| Linux x86_64 | generic | 201.14 | 198.07 | 1.02× |
 
 ### `swath1`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 325.55 | 41.11 | 7.92× |
-| Darwin x86_64 | avx2 | 524.87 | 14.30 | 36.70× |
-| Darwin x86_64 | generic | 1443.83 | 51.75 | 27.90× |
-| Darwin arm64 | generic | 1240.00 | 44.69 | 27.75× |
-| Linux x86_64 | avx2 | 73.42 | 8.20 | 8.96× |
-| Linux x86_64 | generic | 215.96 | 32.73 | 6.60× |
-| Windows AMD64 | avx2 | 77.31 | 10.08 | 7.67× |
-| Windows AMD64 | generic | 1554.10 | 44.43 | 34.98× |
+| Linux aarch64 | generic | 328.73 | 41.45 | 7.93× |
+| Darwin x86_64 | avx2 | 469.78 | 17.19 | 27.33× |
+| Darwin x86_64 | generic | 1579.26 | 63.31 | 24.95× |
+| Darwin arm64 | generic | 1192.39 | 38.95 | 30.61× |
+| Linux x86_64 | avx2 | 93.48 | 10.40 | 8.98× |
+| Linux x86_64 | generic | 342.46 | 50.91 | 6.73× |
 
 ### `physiciansched6-2`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 47.77 | 46.93 | 1.02× |
-| Darwin x86_64 | avx2 | 12.87 | 12.59 | 1.02× |
-| Darwin x86_64 | generic | 79.14 | 79.58 | 0.99× |
-| Darwin arm64 | generic | 59.94 | 62.09 | 0.97× |
-| Linux x86_64 | avx2 | 16.88 | 17.24 | 0.98× |
-| Linux x86_64 | generic | 33.15 | 33.36 | 0.99× |
-| Windows AMD64 | avx2 | 18.22 | 18.09 | 1.01× |
-| Windows AMD64 | generic | 73.40 | 72.68 | 1.01× |
+| Linux aarch64 | generic | 48.44 | 49.07 | 0.99× |
+| Darwin x86_64 | avx2 | 12.50 | 15.22 | 0.82× |
+| Darwin x86_64 | generic | 95.16 | 92.89 | 1.02× |
+| Darwin arm64 | generic | 58.77 | 60.26 | 0.98× |
+| Linux x86_64 | avx2 | 19.54 | 19.60 | 1.00× |
+| Linux x86_64 | generic | 49.20 | 49.58 | 0.99× |
 
 ### `mzzv42z`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 281.30 | 217.88 | 1.29× |
-| Darwin x86_64 | avx2 | 102.22 | 95.65 | 1.07× |
-| Darwin x86_64 | generic | 256.33 | 257.24 | 1.00× |
-| Darwin arm64 | generic | 191.48 | 180.93 | 1.06× |
-| Linux x86_64 | avx2 | 84.20 | 65.92 | 1.28× |
-| Linux x86_64 | generic | 195.51 | 157.90 | 1.24× |
-| Windows AMD64 | avx2 | 89.40 | 71.21 | 1.26× |
-| Windows AMD64 | generic | 153.71 | 151.57 | 1.01× |
+| Linux aarch64 | generic | 288.81 | 225.54 | 1.28× |
+| Darwin x86_64 | avx2 | 116.33 | 121.35 | 0.96× |
+| Darwin x86_64 | generic | 306.85 | 288.96 | 1.06× |
+| Darwin arm64 | generic | 186.78 | 196.52 | 0.95× |
+| Linux x86_64 | avx2 | 97.46 | 77.23 | 1.26× |
+| Linux x86_64 | generic | 284.45 | 226.87 | 1.25× |
 
 ### `neos-860300`
 
 | Platform | Build | 1 thread (s) | 3 threads (s) | parallel speedup |
 |---|---|---|---|---|
-| Linux aarch64 | generic | 132.76 | 92.09 | 1.44× |
-| Darwin x86_64 | avx2 | 35.52 | 14.84 | 2.39× |
-| Darwin x86_64 | generic | 117.09 | 46.95 | 2.49× |
-| Darwin arm64 | generic | 111.28 | 46.53 | 2.39× |
-| Linux x86_64 | avx2 | 33.44 | 24.34 | 1.37× |
-| Linux x86_64 | generic | 83.62 | 66.14 | 1.26× |
-| Windows AMD64 | avx2 | 44.96 | 29.77 | 1.51× |
-| Windows AMD64 | generic | 119.87 | 89.43 | 1.34× |
+| Linux aarch64 | generic | 133.79 | 92.45 | 1.45× |
+| Darwin x86_64 | avx2 | 43.53 | 18.51 | 2.35× |
+| Darwin x86_64 | generic | 118.33 | 47.86 | 2.47× |
+| Darwin arm64 | generic | 100.05 | 44.38 | 2.25× |
+| Linux x86_64 | avx2 | 43.54 | 31.03 | 1.40× |
+| Linux x86_64 | generic | 134.18 | 104.28 | 1.29× |
 
 
 <!-- PERF_RESULTS_END -->
