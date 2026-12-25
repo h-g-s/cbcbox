@@ -19,6 +19,7 @@ _build_spec = importlib.util.spec_from_file_location(
 _build_helpers = importlib.util.module_from_spec(_build_spec)
 _build_spec.loader.exec_module(_build_helpers)
 clone_source = _build_helpers.clone_source
+clone_tagged_source = _build_helpers.clone_tagged_source
 
 # ── Wheel customisation ───────────────────────────────────────────────────────
 
@@ -52,7 +53,7 @@ LIB_DIR        = os.path.join(DIST_DIR, "lib")
 NPROC    = str(max(1, multiprocessing.cpu_count()))
 
 SUITESPARSE_TAG = "v7.12.2"
-OPENBLAS_TAG    = "v0.3.31"
+OPENBLAS_TAG    = "v0.3.34"
 
 # Build the COIN-OR stack from the master branch.
 COIN_OR_BRANCH  = "master"
@@ -200,11 +201,11 @@ def clone_if_missing(name, url, branch="master", *, update_existing_branch=False
 
 def build_openblas(dest_dir, *, dynamic_arch=False, target=None, extra_cflags="",
                    dynamic_list=None):
-    src = clone_if_missing(
-        "OpenBLAS",
-        "https://github.com/xianyi/OpenBLAS.git",
-        OPENBLAS_TAG,
-    )
+    url = "https://github.com/xianyi/OpenBLAS.git"
+    src = os.path.join(THIS_DIR, f"OpenBLAS-{OPENBLAS_TAG}")
+    revision = clone_tagged_source(url, OPENBLAS_TAG, src)
+    _SOURCE_REVISIONS["OpenBLAS"] = {"url": url, "revision": revision}
+    print(f">>> OpenBLAS source revision: {revision}", flush=True)
     # OpenBLAS builds in-tree; always clean before each build so that a
     # second (AVX2) pass doesn't inherit object files from the first.
     run("make", "clean", cwd=src)
@@ -872,8 +873,8 @@ _AVX2_CFLAGS = "-O3 -march=haswell"
 # CPUs not covered by the list fall back to the generic kernel automatically.
 #   Generic: SSE4.2 baseline (Nehalem 2008+) through current Zen.
 #   AVX2:    only AVX2-capable targets (Haswell 2013+).
-# ZEN2, ZEN3, SKYLAKE are excluded: OpenBLAS 0.3.31 compiles their generic C
-# dot/nrm2 kernels with AVX2+FMA intrinsics but omits -mfma from the compiler
+# ZEN2, ZEN3, SKYLAKE are excluded: OpenBLAS 0.3.31 compiled their generic C
+# dot/nrm2 kernels with AVX2+FMA intrinsics but omitted -mfma from the compiler
 # invocation, causing an "always_inline target mismatch" build error.
 # ZEN2/ZEN3 users fall back to the ZEN kernel (still AVX2); SKYLAKE falls back
 # to HASWELL — both negligible in practice.

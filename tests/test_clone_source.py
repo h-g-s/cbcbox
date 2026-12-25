@@ -78,3 +78,40 @@ def test_clone_does_not_replace_destination_created_during_attempt(tmp_path, mon
         build.clone_source("https://example.invalid/repo", "master", dest)
     assert (dest / "marker").read_text() == "keep"
     assert list(tmp_path.iterdir()) == [dest]
+
+
+def test_tagged_checkout_is_reused_without_pull(tmp_path, monkeypatch):
+    dest = tmp_path / "source"
+    clones = []
+
+    def clone(url, tag, directory):
+        clones.append(tag)
+        directory.mkdir()
+
+    def git(args, *, text):
+        assert text
+        return "" if "status" in args else "revision\n"
+
+    monkeypatch.setattr(build, "clone_source", clone)
+    monkeypatch.setattr(build.subprocess, "check_output", git)
+    assert build.clone_tagged_source("url", "v0.3.34", dest) == "revision"
+    assert build.clone_tagged_source("url", "v0.3.34", dest) == "revision"
+    assert clones == ["v0.3.34"]
+
+
+@pytest.mark.parametrize("head,tag,changes", [
+    ("wrong", "expected", ""),
+    ("expected", "expected", " M source.c\n"),
+])
+def test_tagged_checkout_rejects_wrong_or_modified_source(tmp_path, monkeypatch, head, tag, changes):
+    dest = tmp_path / "source"
+    dest.mkdir()
+
+    def git(args, *, text):
+        if "status" in args:
+            return changes
+        return head if args[-1] == "HEAD" else tag
+
+    monkeypatch.setattr(build.subprocess, "check_output", git)
+    with pytest.raises(RuntimeError, match="refusing"):
+        build.clone_tagged_source("url", "v0.3.34", dest)

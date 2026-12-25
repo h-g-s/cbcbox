@@ -7,8 +7,8 @@ variant's `share/doc/coin-or-*` directories.
 | Component | License and notice |
 |---|---|
 | Cbc, Cgl, Clp, Osi, CoinUtils and cbcbox | EPL-2.0: `EPL-2.0.txt` |
-| OpenBLAS | BSD-3-Clause: `OpenBLAS-v0.3.31.txt` |
-| Reference LAPACK included in OpenBLAS | BSD-3-Clause: `LAPACK-v0.3.31.txt`, `LAPACKE-v0.3.31.txt` |
+| OpenBLAS | BSD-3-Clause: `OpenBLAS-v0.3.34.txt` |
+| Reference LAPACK included in OpenBLAS | BSD-3-Clause: `LAPACK-v0.3.34.txt`, `LAPACKE-v0.3.34.txt` |
 | SuiteSparse AMD | BSD-3-Clause: `SuiteSparse-AMD-v7.12.2.txt` |
 | SuiteSparse_config | BSD-3-Clause: `SuiteSparse-config-v7.12.2.txt` |
 | GCC runtime libraries, including libgfortran and, where bundled, libgcc and libstdc++ | GPL-3.0-or-later with the GCC Runtime Library Exception: `GCC-GPL-3.0.txt`, `GCC-runtime-exception.txt` |

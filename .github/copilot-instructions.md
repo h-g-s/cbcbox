@@ -49,7 +49,7 @@ tests/
 `python setup.py bdist_wheel` is invoked. Build order is strict (each depends
 on the previous):
 
-1. **OpenBLAS** (`v0.3.31`) — optimised BLAS/LAPACK
+1. **OpenBLAS** (`v0.3.34`) — optimised BLAS/LAPACK
 2. **SuiteSparse AMD** (`v7.12.2`) — sparse fill-reducing ordering for Clp barrier
 3. **CoinUtils → Osi → Clp → Cgl → Cbc** — COIN-OR stack (all from `master`, always
    compiled with `-ffp-contract=off` to avoid FMA-related numerical instability)

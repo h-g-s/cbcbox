@@ -210,7 +210,7 @@ in the following order:
 | **Osi** | master | Open Solver Interface |
 | **CoinUtils** | master | Utility library (shared by all COIN-OR packages) |
 | **[AMD](https://github.com/DrTimothyAldenDavis/SuiteSparse)** (SuiteSparse v7.12.2) | v7.12.2 | Sparse matrix fill-reducing ordering |
-| **[OpenBLAS](https://github.com/OpenMathLib/OpenBLAS)** | v0.3.31 | Optimised BLAS/LAPACK for LP basis factorisation |
+| **[OpenBLAS](https://github.com/OpenMathLib/OpenBLAS)** | v0.3.34 | Optimised BLAS/LAPACK for LP basis factorisation |
 
 On x86_64 Linux, macOS, and Windows the entire stack is compiled **twice**: once for the
 `generic` variant (OpenBLAS `DYNAMIC_ARCH=1` with a broad set of x86_64 targets for

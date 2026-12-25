@@ -19,6 +19,7 @@ Cgl/
 Cbc/
 SuiteSparse/
 OpenBLAS/
+OpenBLAS-v*/
 nauty*/
 /nauty*.tar.gz
 # Build artefacts

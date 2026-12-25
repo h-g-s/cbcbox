@@ -1,0 +1,20 @@
+name: Build and test Linux installer
+description: Package a Linux standalone archive and test user and system installation
+inputs:
+  platform:
+    description: Linux platform, linux-x86_64 or linux-aarch64
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Build and verify self-extracting installer
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      run: |
+        case "$PLATFORM" in linux-x86_64|linux-aarch64) ;; *) echo "::error::Invalid platform"; exit 1 ;; esac
+        arch="${PLATFORM#linux-}"
+        shellcheck .github/scripts/linux-installer.sh
+        python .github/scripts/package_linux_installer.py "standalone/cbcbox-linux-${arch}.tar.gz" standalone "$arch"
+        CBCBOX_TEST_INSTALLER="standalone/cbcbox-setup-linux-${arch}.run" CBCBOX_TEST_SUDO=1 \
+          python -m pytest --noconftest -q tests/test_linux_installer.py

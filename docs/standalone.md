@@ -17,6 +17,7 @@ and download the `standalone-*` artifact for your target. Open the artifact
 ZIP to get the actual archive. CI artifacts expire. Published, versioned
 downloads are kept on [GitHub Releases](https://github.com/h-g-s/cbcbox/releases).
 Linux artifacts also contain `.deb` and `.rpm` packages for x86_64 and aarch64.
+They also contain self-extracting `.run` installers for both architectures.
 The Windows artifact also contains an NSIS `.exe` installer.
 Development packages use a prerelease version derived from the workflow run;
 packages built from a matching version tag use the release version.
@@ -44,6 +45,22 @@ The Linux packages install the same trees under `/usr/lib/cbcbox/` and provide
 always uses the portable build; it does not overwrite a system `cbc`.
 The packages also add application-menu entries for the interactive generic
 solver and the CBC parameter reference.
+
+On Linux, the self-extracting installer also works without Python or a package
+manager. Run `chmod +x cbcbox-setup-linux-*.run` and execute the file to choose
+a user or system installation. User installations go under `~/.local`; system
+installations go under `/usr/local` and offer `sudo` when needed. Both add
+generic and, on x86_64, Haswell commands and application-menu entries. The
+installer offers to add its `bin` directory to all detected shell configuration
+files together; no library environment variable is needed. It refuses to
+overwrite existing files. Automatic upgrade and uninstall are not yet provided.
+
+For unattended installation, select `--user` or `--system` and `--yes`;
+`--yes` alone does not change shell configurations. Add `--update-path` to
+explicitly opt in, or `--no-path` to leave them untouched. `--prefix` selects
+an absolute custom prefix, whose `bin` directory must be added manually.
+System-wide unattended installation requires passwordless or cached `sudo`.
+Run the installer with `--help` for options.
 
 The Windows installer offers current-user and system-wide installation;
 system-wide installation requires administrator privileges. It displays the
@@ -112,7 +129,7 @@ objects across DLL boundaries between incompatible Windows runtimes.
 Dispatch the full build on an existing `v<version>` tag matching
 `pyproject.toml`, with `draft_release=true` and `publish=none`. After the wheel
 tests and relocated archive smoke tests pass on all targets, the workflow
-attaches the five archives, Windows installer and four Linux packages to a
+attaches the five archives, Windows installer, Linux installers and four Linux packages to a
 draft release. The
 COIN-OR repositories are built from their moving `master` branches, so a
 cbcbox tag alone does not pin the dependency commits. Review compatibility,
