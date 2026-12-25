@@ -153,7 +153,7 @@ printf 'Installing CBC Box to %s\n' "$target"
 privileged mkdir -p -- "$prefix/lib" "$bindir" "$applications"
 privileged mkdir -- "$target" || fail "Could not create $target"
 trap 'printf "Installation failed; inspect the incomplete installation at %s\n" "$target" >&2' ERR
-if ! privileged cp -a -- "$bundle/." "$target/"; then
+if ! privileged cp -a --no-preserve=ownership -- "$bundle/." "$target/"; then
     fail "Copy failed; inspect the incomplete installation at $target"
 fi
 privileged ln -s -- ../lib/cbcbox/generic/bin/cbc "$bindir/cbcbox-cbc-generic"

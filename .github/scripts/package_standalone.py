@@ -52,8 +52,8 @@ def stage_wheel(wheel, root, variants, windows):
                 relocate_pkg_config(target)
 
 
-def smoke_test(root, variants, windows):
-    model = root.parent / "smoke test.lp"
+def smoke_test(root, variants, windows, model_dir=None):
+    model = (model_dir if model_dir is not None else root.parent) / "smoke test.lp"
     model.write_text(
         "Maximize\n obj: x + y\nSubject To\n limit: 2 x + 2 y <= 3\n"
         "Binary\n x y\nEnd\n",

@@ -179,7 +179,9 @@ def test_real_installer_from_ci(tmp_path):
         result = run(installer, home, "--system", "--yes", "--no-path",
                      "--prefix", str(prefix))
         assert result.returncode == 0, result.stderr
-        standalone.smoke_test(prefix / "lib/cbcbox", variants, False)
+        assert (prefix / "lib/cbcbox/generic/bin/cbc").stat().st_uid == 0
+        assert (prefix / "share/applications/cbcbox.desktop").stat().st_uid == 0
+        standalone.smoke_test(prefix / "lib/cbcbox", variants, False, model_dir=tmp_path)
         assert (prefix / "share/applications/cbcbox.desktop").is_file()
         assert (prefix / "share/applications/cbcbox-reference.desktop").is_file()
     finally:
