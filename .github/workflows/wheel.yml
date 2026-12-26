@@ -912,6 +912,7 @@ jobs:
       - run: >-
           python -m pytest --noconftest -q
           tests/test_clone_source.py
+          tests/test_package_macos.py
           tests/test_package_windows.py
           tests/test_standalone_notices.py
 

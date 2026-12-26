@@ -39,7 +39,10 @@ def test_stages_independent_variants_and_applications(tmp_path):
         with (contents / "Info.plist").open("rb") as file:
             info = plistlib.load(file)
         assert info["CFBundleExecutable"] == "launcher"
-        assert (contents / "MacOS/launcher").stat().st_mode & 0o111
+        launcher = contents / "MacOS/launcher"
+        assert launcher.is_file()
+        if platform.system() != "Windows":
+            assert launcher.stat().st_mode & 0o111
 
 
 @pytest.mark.skipif(platform.system() == "Windows", reason="preinstall is a POSIX shell script")
