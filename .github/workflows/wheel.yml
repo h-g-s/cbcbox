@@ -1021,6 +1021,7 @@ jobs:
       - run: >-
           python -m pytest --noconftest -q
           tests/test_capture_centos_sources.py
+          tests/test_capture_homebrew_sources.py
           tests/test_capture_msys_sources.py
           tests/test_capture_runtime_metadata.py
           tests/test_clone_source.py
@@ -1338,9 +1339,13 @@ jobs:
           - platform: macos-x86_64
             runner: macos-15-intel
             wheel: cibw-wheels-macOS-X64
+            formula: gcc@15
+            compiler: gfortran-15
           - platform: macos-arm64
             runner: macos-15
             wheel: cibw-wheels-macOS-ARM64
+            formula: gcc
+            compiler: gfortran
     runs-on: ${{ matrix.runner }}
     permissions:
       actions: read
@@ -1350,6 +1355,27 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Test Homebrew bottle source provenance
+        env:
+          FORMULA: ${{ matrix.formula }}
+          COMPILER: ${{ matrix.compiler }}
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_UPGRADE: "1"
+        run: |
+          brew list --versions "$FORMULA" || brew install --force-bottle "$FORMULA"
+          compiler="$(brew --prefix "$FORMULA")/bin/$COMPILER"
+          runtime="$("$compiler" -print-file-name=libgfortran.5.dylib)"
+          mkdir -p runtime-origins
+          python -c 'import json,sys,cbcbox_build; o={}; cbcbox_build.record_runtime_origin(o,"libgfortran.5.dylib",sys.argv[1]); json.dump(o,open("runtime-origins/fixture.json","w"))' "$runtime"
+          python .github/scripts/capture_runtime_metadata.py runtime-origins/fixture.json
+          python .github/scripts/capture_homebrew_sources.py runtime-origins/fixture-packages.json homebrew-source-test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: homebrew-source-test-${{ matrix.platform }}
+          path: homebrew-source-test/
+          if-no-files-found: warn
+          compression-level: 0
       - name: Validate source run ID
         env:
           SOURCE_RUN_ID: ${{ inputs.macos_installer_run_id }}
