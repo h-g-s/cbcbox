@@ -1,9 +1,15 @@
 import hashlib
+import importlib.util
 import os
+from pathlib import Path
 
 import pytest
 
-from cbcbox_build import record_runtime_origin
+spec = importlib.util.spec_from_file_location(
+    "cbcbox_build", Path(__file__).resolve().parents[1] / "cbcbox_build.py"
+)
+build = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(build)
 
 
 def test_record_runtime_origin_resolves_link_and_hashes_original(tmp_path):
@@ -15,7 +21,7 @@ def test_record_runtime_origin_resolves_link_and_hashes_original(tmp_path):
     except OSError:
         pytest.skip("symlinks are unavailable")
     origins = {}
-    record_runtime_origin(origins, "lib.so.1", link)
+    build.record_runtime_origin(origins, "lib.so.1", link)
     assert origins == {
         "lib.so.1": {
             "path": os.path.realpath(source),
@@ -28,6 +34,6 @@ def test_record_runtime_origin_rejects_duplicate_name(tmp_path):
     source = tmp_path / "lib"
     source.write_bytes(b"runtime")
     origins = {}
-    record_runtime_origin(origins, "lib.so", source)
+    build.record_runtime_origin(origins, "lib.so", source)
     with pytest.raises(RuntimeError, match="Duplicate bundled runtime"):
-        record_runtime_origin(origins, "lib.so", source)
+        build.record_runtime_origin(origins, "lib.so", source)

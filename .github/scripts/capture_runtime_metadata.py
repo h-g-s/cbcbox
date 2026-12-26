@@ -34,14 +34,10 @@ def macos_package(path):
             info = subprocess.check_output(
                 ["brew", "info", "--json=v2", formula], text=True
             )
-            recipe = subprocess.check_output(
-                ["brew", "cat", "--formula", formula], text=True
-            )
             return {
                 "formula": formula,
                 "receipt": json.loads(receipt.read_text(encoding="utf-8")),
                 "brew_info": json.loads(info),
-                "current_recipe": recipe,
             }
     raise RuntimeError(f"No Homebrew receipt found for {path}")
 

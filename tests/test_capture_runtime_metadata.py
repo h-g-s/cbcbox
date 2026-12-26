@@ -31,7 +31,7 @@ def test_capture_maps_original_runtime_to_source_rpm(tmp_path, monkeypatch):
         capture.capture(origins, "linux")
 
 
-def test_macos_package_collects_receipt_and_recipe(tmp_path, monkeypatch):
+def test_macos_package_collects_receipt_and_formula_metadata(tmp_path, monkeypatch):
     keg = tmp_path / "Cellar" / "gcc@15" / "15.3.0"
     library = keg / "lib" / "libgfortran.dylib"
     library.parent.mkdir(parents=True)
@@ -40,10 +40,11 @@ def test_macos_package_collects_receipt_and_recipe(tmp_path, monkeypatch):
 
     def brew(command, *, text):
         assert text
-        return '{"formulae": []}' if command[1] == "info" else "recipe"
+        assert command == ["brew", "info", "--json=v2", "gcc@15"]
+        return '{"formulae": []}'
 
     monkeypatch.setattr(capture.subprocess, "check_output", brew)
     package = capture.macos_package(library)
     assert package["formula"] == "gcc@15"
     assert package["receipt"]["poured_from_bottle"]
-    assert package["current_recipe"] == "recipe"
+    assert package["brew_info"] == {"formulae": []}
