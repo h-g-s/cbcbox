@@ -248,11 +248,19 @@ jobs:
           CBCBOX_RUNTIME_ORIGINS: ${{ github.workspace }}/runtime-origins
         run: python setup.py build_ext
       - run: python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist.json
+      - name: Capture verified Homebrew runtime sources
+        run: python .github/scripts/capture_homebrew_sources.py runtime-origins/cbc_dist-packages.json runtime-sources-macos-arm64-generic
       - uses: actions/upload-artifact@v4
         with:
           name: runtime-origins-macos-arm64-generic
           path: runtime-origins/
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-sources-macos-arm64-generic
+          path: runtime-sources-macos-arm64-generic/
+          if-no-files-found: error
+          compression-level: 0
       - run: tar -czf cbc_dist_generic.tar.gz cbc_dist/
       - uses: actions/upload-artifact@v4
         with:
@@ -275,11 +283,20 @@ jobs:
           CBCBOX_BUILD_ONLY: "1"
           CBCBOX_RUNTIME_ORIGINS: ${{ github.workspace }}/runtime-origins
         run: python setup.py build_ext
+      - run: python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist_debug.json
+      - name: Capture verified Homebrew debug runtime sources
+        run: python .github/scripts/capture_homebrew_sources.py runtime-origins/cbc_dist_debug-packages.json runtime-sources-macos-arm64-debug
       - uses: actions/upload-artifact@v4
         with:
           name: runtime-origins-macos-arm64-debug
           path: runtime-origins/
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-sources-macos-arm64-debug
+          path: runtime-sources-macos-arm64-debug/
+          if-no-files-found: error
+          compression-level: 0
       - name: Build mip-debug-cuts diagnostic tool
         run: bash scripts/build_mip_debug_cuts.sh cbc_dist_debug Cbc
       - run: tar -czf cbc_dist_debug.tar.gz cbc_dist_debug/
@@ -365,6 +382,7 @@ jobs:
             -e CBCBOX_BUILD_VARIANT=generic \
             -e CBCBOX_BUILD_ONLY=1 \
             -e CBCBOX_RUNTIME_ORIGINS=/project/runtime-origins \
+            -e CBCBOX_COMMIT="$GITHUB_SHA" \
             quay.io/pypa/manylinux2014_x86_64 \
             bash -c 'export PATH=/opt/python/cp313-cp313/bin:$PATH &&
                      yum install -y gcc-gfortran &&
@@ -372,7 +390,8 @@ jobs:
                      cd /project &&
                      python setup.py build_ext &&
                      python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist.json &&
-                     python .github/scripts/capture_rpm_sources.py --distribution centos7 runtime-origins/cbc_dist-packages.json runtime-sources-linux-x64-generic'
+                     python .github/scripts/capture_rpm_sources.py --distribution centos7 runtime-origins/cbc_dist-packages.json runtime-sources-linux-x64-generic &&
+                     python .github/scripts/capture_project_sources.py cbc_dist project-sources --commit "$CBCBOX_COMMIT"'
           sudo chown -R "$USER:$USER" cbc_dist/ 2>/dev/null || true
           tar -czf cbc_dist_generic.tar.gz cbc_dist/
       - uses: actions/upload-artifact@v4
@@ -385,6 +404,12 @@ jobs:
           name: runtime-sources-linux-x64-generic
           path: runtime-sources-linux-x64-generic/
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: project-sources
+          path: project-sources/
+          if-no-files-found: error
+          compression-level: 0
       - uses: actions/upload-artifact@v4
         with:
           name: cbc-dist-linux-x64-generic
@@ -560,11 +585,19 @@ jobs:
           CBCBOX_RUNTIME_ORIGINS: ${{ github.workspace }}/runtime-origins
         run: python setup.py build_ext
       - run: python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist.json
+      - name: Capture verified Homebrew runtime sources
+        run: python .github/scripts/capture_homebrew_sources.py runtime-origins/cbc_dist-packages.json runtime-sources-macos-intel-generic
       - uses: actions/upload-artifact@v4
         with:
           name: runtime-origins-macos-intel-generic
           path: runtime-origins/
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-sources-macos-intel-generic
+          path: runtime-sources-macos-intel-generic/
+          if-no-files-found: error
+          compression-level: 0
       - run: tar -czf cbc_dist_generic.tar.gz cbc_dist/
       - uses: actions/upload-artifact@v4
         with:
@@ -588,11 +621,19 @@ jobs:
           CBCBOX_RUNTIME_ORIGINS: ${{ github.workspace }}/runtime-origins
         run: python setup.py build_ext
       - run: python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist_avx2.json
+      - name: Capture verified Homebrew runtime sources
+        run: python .github/scripts/capture_homebrew_sources.py runtime-origins/cbc_dist_avx2-packages.json runtime-sources-macos-intel-avx2
       - uses: actions/upload-artifact@v4
         with:
           name: runtime-origins-macos-intel-avx2
           path: runtime-origins/
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-sources-macos-intel-avx2
+          path: runtime-sources-macos-intel-avx2/
+          if-no-files-found: error
+          compression-level: 0
       - run: tar -czf cbc_dist_avx2.tar.gz cbc_dist_avx2/
       - uses: actions/upload-artifact@v4
         with:
@@ -615,11 +656,20 @@ jobs:
           CBCBOX_BUILD_ONLY: "1"
           CBCBOX_RUNTIME_ORIGINS: ${{ github.workspace }}/runtime-origins
         run: python setup.py build_ext
+      - run: python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist_debug_avx2.json
+      - name: Capture verified Homebrew debug runtime sources
+        run: python .github/scripts/capture_homebrew_sources.py runtime-origins/cbc_dist_debug_avx2-packages.json runtime-sources-macos-intel-debug
       - uses: actions/upload-artifact@v4
         with:
           name: runtime-origins-macos-intel-debug
           path: runtime-origins/
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-sources-macos-intel-debug
+          path: runtime-sources-macos-intel-debug/
+          if-no-files-found: error
+          compression-level: 0
       - name: Build mip-debug-cuts diagnostic tool
         run: bash scripts/build_mip_debug_cuts.sh cbc_dist_debug_avx2 Cbc
       - run: tar -czf cbc_dist_debug_avx2.tar.gz cbc_dist_debug_avx2/
@@ -1034,10 +1084,12 @@ jobs:
           python -m pytest --noconftest -q
           tests/test_capture_rpm_sources.py
           tests/test_capture_homebrew_sources.py
+          tests/test_capture_project_sources.py
           tests/test_capture_msys_sources.py
           tests/test_capture_runtime_metadata.py
           tests/test_clone_source.py
           tests/test_package_macos.py
+          tests/test_package_release_evidence.py
           tests/test_package_windows.py
           tests/test_runtime_provenance.py
           tests/test_standalone_notices.py
@@ -1427,6 +1479,7 @@ jobs:
     needs: [standalone, standalone-windows]
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
     steps:
       - uses: actions/checkout@v4
@@ -1435,6 +1488,19 @@ jobs:
           pattern: standalone-*
           merge-multiple: true
           path: standalone/
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: runtime-sources-*
+          path: release-source-input/
+      - uses: actions/download-artifact@v4
+        with:
+          name: project-sources
+          path: release-source-input/project-sources/
+      - name: Verify and package source evidence
+        run: >-
+          python3 .github/scripts/package_release_evidence.py
+          release-source-input release-evidence standalone
+          --source-lock source-lock.json --commit "$GITHUB_SHA"
       - name: Attach the standalone archives to a draft
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1449,7 +1515,8 @@ jobs:
             --generate-notes standalone/cbcbox-{linux-x86_64,linux-aarch64,macos-x86_64,macos-arm64}.tar.gz \
             standalone/cbcbox-windows-x86_64.zip standalone/*-setup-windows-x86_64.exe \
             standalone/cbcbox-setup-linux-{x86_64,aarch64}.run \
-            standalone/cbcbox-setup-macos-{x86_64,arm64}.pkg standalone/*.deb standalone/*.rpm
+            standalone/cbcbox-setup-macos-{x86_64,arm64}.pkg standalone/*.deb standalone/*.rpm \
+            release-evidence/*.tar release-evidence/SHA256SUMS
 
   # ── Combine performance reports ───────────────────────────────────────────────
 
