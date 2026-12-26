@@ -100,14 +100,21 @@ jobs:
             -v "$PWD:/project" \
             -e CBCBOX_BUILD_VARIANT=generic \
             -e CBCBOX_BUILD_ONLY=1 \
+            -e CBCBOX_RUNTIME_ORIGINS=/project/runtime-origins \
             quay.io/pypa/manylinux2014_aarch64 \
             bash -c 'export PATH=/opt/python/cp313-cp313/bin:$PATH &&
                      yum install -y gcc-gfortran &&
                      pip install setuptools wheel patchelf &&
                      cd /project &&
-                     python setup.py build_ext'
+                     python setup.py build_ext &&
+                     python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist.json'
           sudo chown -R "$USER:$USER" cbc_dist/ 2>/dev/null || true
           tar -czf cbc_dist_generic.tar.gz cbc_dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-origins-linux-arm64-generic
+          path: runtime-origins/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: cbc-dist-linux-arm64-generic
@@ -218,7 +225,14 @@ jobs:
         env:
           CBCBOX_BUILD_VARIANT: generic
           CBCBOX_BUILD_ONLY: "1"
+          CBCBOX_RUNTIME_ORIGINS: ${{ github.workspace }}/runtime-origins
         run: python setup.py build_ext
+      - run: python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-origins-macos-arm64-generic
+          path: runtime-origins/
+          if-no-files-found: error
       - run: tar -czf cbc_dist_generic.tar.gz cbc_dist/
       - uses: actions/upload-artifact@v4
         with:
@@ -324,14 +338,21 @@ jobs:
             -v "$PWD:/project" \
             -e CBCBOX_BUILD_VARIANT=generic \
             -e CBCBOX_BUILD_ONLY=1 \
+            -e CBCBOX_RUNTIME_ORIGINS=/project/runtime-origins \
             quay.io/pypa/manylinux2014_x86_64 \
             bash -c 'export PATH=/opt/python/cp313-cp313/bin:$PATH &&
                      yum install -y gcc-gfortran &&
                      pip install setuptools wheel patchelf &&
                      cd /project &&
-                     python setup.py build_ext'
+                     python setup.py build_ext &&
+                     python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist.json'
           sudo chown -R "$USER:$USER" cbc_dist/ 2>/dev/null || true
           tar -czf cbc_dist_generic.tar.gz cbc_dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-origins-linux-x64-generic
+          path: runtime-origins/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: cbc-dist-linux-x64-generic
@@ -354,14 +375,21 @@ jobs:
             -v "$PWD:/project" \
             -e CBCBOX_BUILD_VARIANT=avx2 \
             -e CBCBOX_BUILD_ONLY=1 \
+            -e CBCBOX_RUNTIME_ORIGINS=/project/runtime-origins \
             quay.io/pypa/manylinux2014_x86_64 \
             bash -c 'export PATH=/opt/python/cp313-cp313/bin:$PATH &&
                      yum install -y gcc-gfortran &&
                      pip install setuptools wheel patchelf &&
                      cd /project &&
-                     python setup.py build_ext'
+                     python setup.py build_ext &&
+                     python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist_avx2.json'
           sudo chown -R "$USER:$USER" cbc_dist_avx2/ 2>/dev/null || true
           tar -czf cbc_dist_avx2.tar.gz cbc_dist_avx2/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-origins-linux-x64-avx2
+          path: runtime-origins/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: cbc-dist-linux-x64-avx2
@@ -477,7 +505,14 @@ jobs:
         env:
           CBCBOX_BUILD_VARIANT: generic
           CBCBOX_BUILD_ONLY: "1"
+          CBCBOX_RUNTIME_ORIGINS: ${{ github.workspace }}/runtime-origins
         run: python setup.py build_ext
+      - run: python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-origins-macos-intel-generic
+          path: runtime-origins/
+          if-no-files-found: error
       - run: tar -czf cbc_dist_generic.tar.gz cbc_dist/
       - uses: actions/upload-artifact@v4
         with:
@@ -498,7 +533,14 @@ jobs:
         env:
           CBCBOX_BUILD_VARIANT: avx2
           CBCBOX_BUILD_ONLY: "1"
+          CBCBOX_RUNTIME_ORIGINS: ${{ github.workspace }}/runtime-origins
         run: python setup.py build_ext
+      - run: python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist_avx2.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-origins-macos-intel-avx2
+          path: runtime-origins/
+          if-no-files-found: error
       - run: tar -czf cbc_dist_avx2.tar.gz cbc_dist_avx2/
       - uses: actions/upload-artifact@v4
         with:
@@ -926,9 +968,11 @@ jobs:
       - run: >-
           python -m pytest --noconftest -q
           tests/test_capture_msys_sources.py
+          tests/test_capture_runtime_metadata.py
           tests/test_clone_source.py
           tests/test_package_macos.py
           tests/test_package_windows.py
+          tests/test_runtime_provenance.py
           tests/test_standalone_notices.py
 
   package-windows:

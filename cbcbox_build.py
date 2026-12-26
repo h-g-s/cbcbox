@@ -1,11 +1,23 @@
 """Helpers used when building the native solver stack."""
 
+import hashlib
 import json
 import os
 import re
 import subprocess
 import tempfile
 import time
+
+
+def record_runtime_origin(origins, name, source):
+    """Record the original bytes and real path before a bundled library is patched."""
+    digest = hashlib.sha256()
+    with open(source, "rb") as file:
+        for chunk in iter(lambda: file.read(1024 * 1024), b""):
+            digest.update(chunk)
+    if name in origins:
+        raise RuntimeError(f"Duplicate bundled runtime name: {name}")
+    origins[name] = {"path": os.path.realpath(source), "sha256": digest.hexdigest()}
 
 
 def clone_source(url, branch, dest):

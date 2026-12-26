@@ -21,6 +21,7 @@ _build_spec.loader.exec_module(_build_helpers)
 clone_tagged_source = _build_helpers.clone_tagged_source
 clone_pinned_source = _build_helpers.clone_pinned_source
 verify_source_manifest = _build_helpers.verify_source_manifest
+record_runtime_origin = _build_helpers.record_runtime_origin
 
 # ── Wheel customisation ───────────────────────────────────────────────────────
 
@@ -637,7 +638,7 @@ def _dynamic_deps_windows(path: str) -> dict:
     return deps
 
 
-def bundle_dynamic_deps(binary: str, lib_dir: str, _visited: set = None):
+def bundle_dynamic_deps(binary: str, lib_dir: str, _visited: set = None, _origins=None):
     """
     Inspect *binary* for non-system dynamic dependencies and handle them so
     the wheel is self-contained:
@@ -673,9 +674,11 @@ def bundle_dynamic_deps(binary: str, lib_dir: str, _visited: set = None):
             _visited.add(name)
             dst = os.path.join(lib_dir, name)
             if not os.path.exists(dst):
+                if _origins is not None:
+                    record_runtime_origin(_origins, name, src_path)
                 shutil.copy2(src_path, dst)
                 os.chmod(dst, 0o755)
-            bundle_dynamic_deps(dst, lib_dir, _visited)
+            bundle_dynamic_deps(dst, lib_dir, _visited, _origins)
 
     elif platform.system() == "Darwin":
         rpath = "@loader_path" if in_lib_dir else "@loader_path/../lib"
@@ -696,6 +699,8 @@ def bundle_dynamic_deps(binary: str, lib_dir: str, _visited: set = None):
             if install_name.startswith("@"):
                 resolved = _resolve_macos_dep(binary, install_name)
                 if not resolved:
+                    if _origins is not None and not os.path.exists(os.path.join(lib_dir, name)):
+                        raise RuntimeError(f"Cannot record unresolved dependency {install_name} from {binary}")
                     print(
                         f"warning: could not resolve {install_name} "
                         f"referenced by {binary}; not bundled, may "
@@ -723,6 +728,8 @@ def bundle_dynamic_deps(binary: str, lib_dir: str, _visited: set = None):
 
             dst = os.path.join(lib_dir, name)
             if not os.path.exists(dst) and src_path:
+                if _origins is not None:
+                    record_runtime_origin(_origins, name, src_path)
                 shutil.copy2(src_path, dst)
                 os.chmod(dst, 0o755)
             if os.path.exists(dst):
@@ -736,7 +743,7 @@ def bundle_dynamic_deps(binary: str, lib_dir: str, _visited: set = None):
                     ["install_name_tool", "-id", f"@rpath/{name}", dst],
                     capture_output=True,
                 )
-                bundle_dynamic_deps(dst, lib_dir, _visited)
+                bundle_dynamic_deps(dst, lib_dir, _visited, _origins)
 
     elif platform.system() == "Windows":
         # On Windows the loader finds DLLs in the same directory as the
@@ -749,9 +756,11 @@ def bundle_dynamic_deps(binary: str, lib_dir: str, _visited: set = None):
             _visited.add(name)
             dst = os.path.join(bin_dir, name)
             if not os.path.exists(dst):
+                if _origins is not None:
+                    record_runtime_origin(_origins, name, src_path)
                 shutil.copy2(src_path, dst)
                 os.chmod(dst, 0o755)
-            bundle_dynamic_deps(dst, lib_dir, _visited)
+            bundle_dynamic_deps(dst, lib_dir, _visited, _origins)
 
 
 # ── Windows: mirror DLLs into lib/ ───────────────────────────────────────────
@@ -944,11 +953,16 @@ def _bundle_dist(dist_dir):
     # top-level binary -- while each binary's own load-command references
     # are still always fixed up regardless (see bundle_dynamic_deps).
     _visited = set()
+    origins_dir = os.environ.get("CBCBOX_RUNTIME_ORIGINS")
+    has_binary = os.path.isfile(os.path.join(dist_dir, "bin", _cbc_exe))
+    if origins_dir and has_binary and not source_revisions:
+        raise RuntimeError(f"Cannot record runtime origins for a prebuilt distribution: {dist_dir}")
+    origins = {} if origins_dir and has_binary else None
 
     for bin_name in [_cbc_exe, "clp.exe" if platform.system() == "Windows" else "clp"]:
         bin_path = os.path.join(dist_dir, "bin", bin_name)
         if os.path.exists(bin_path):
-            bundle_dynamic_deps(bin_path, bundle_dir, _visited)
+            bundle_dynamic_deps(bin_path, bundle_dir, _visited, origins)
 
     if platform.system() == "Windows":
         shared_pattern = os.path.join(dist_dir, "bin", "*.dll")
@@ -959,7 +973,7 @@ def _bundle_dist(dist_dir):
 
     for lib_path in _glob.glob(shared_pattern):
         if not os.path.islink(lib_path):
-            bundle_dynamic_deps(lib_path, bundle_dir, _visited)
+            bundle_dynamic_deps(lib_path, bundle_dir, _visited, origins)
             if platform.system() == "Darwin":
                 # Unconditionally normalize this dylib's own LC_ID_DYLIB to
                 # @rpath/name. bundle_dynamic_deps only does this when the
@@ -974,6 +988,12 @@ def _bundle_dist(dist_dir):
 
     if platform.system() == "Windows":
         copy_win_dlls_to_lib(dist_dir)
+    if origins is not None:
+        os.makedirs(origins_dir, exist_ok=True)
+        path = os.path.join(origins_dir, os.path.basename(dist_dir) + ".json")
+        with open(path, "w", encoding="utf-8") as file:
+            json.dump(origins, file, indent=2, sort_keys=True)
+            file.write("\n")
 
 
 _bundle_dist(DIST_DIR)
