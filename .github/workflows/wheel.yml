@@ -391,7 +391,8 @@ jobs:
                      python setup.py build_ext &&
                      python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist.json &&
                      python .github/scripts/capture_rpm_sources.py --distribution centos7 runtime-origins/cbc_dist-packages.json runtime-sources-linux-x64-generic &&
-                     python .github/scripts/capture_project_sources.py cbc_dist project-sources --commit "$CBCBOX_COMMIT"'
+                     env GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0=/project \
+                       python .github/scripts/capture_project_sources.py cbc_dist project-sources --commit "$CBCBOX_COMMIT"'
           sudo chown -R "$USER:$USER" cbc_dist/ 2>/dev/null || true
           tar -czf cbc_dist_generic.tar.gz cbc_dist/
       - uses: actions/upload-artifact@v4
