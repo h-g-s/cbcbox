@@ -73,8 +73,8 @@ def test_registry_manifest_identifies_recipe_and_verifies_digest(monkeypatch):
         capture.registry_manifest(f)
 
 
-@pytest.mark.parametrize("changed", [False, True])
-def test_capture_checks_reinstalled_runtime(tmp_path, monkeypatch, changed):
+@pytest.mark.parametrize("failure", [None, "changed", "unsupported_patch"])
+def test_capture_checks_reinstalled_runtime(tmp_path, monkeypatch, failure):
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
     monkeypatch.setenv("RUNNER_ENVIRONMENT", "github-hosted")
     f = formula()
@@ -83,6 +83,9 @@ def test_capture_checks_reinstalled_runtime(tmp_path, monkeypatch, changed):
     bottle = tmp_path / "cache.tar.gz"
     bottle.write_bytes(b"bottle")
     metadata = tmp_path / "metadata.json"
+    receipt = {"poured_from_bottle": True,
+               "source": {"tap": "homebrew/core", "versions": {"stable": "16.2.0"}}}
+    (tmp_path / "INSTALL_RECEIPT.json").write_text(json.dumps(receipt))
     metadata.write_text(json.dumps({
         library.name: {
             "path": str(library),
@@ -90,13 +93,14 @@ def test_capture_checks_reinstalled_runtime(tmp_path, monkeypatch, changed):
             "package": {
                 "formula": "gcc",
                 "brew_info": {"formulae": [f]},
-                "receipt": {"poured_from_bottle": True,
-                            "source": {"versions": {"stable": "16.2.0"}}},
+                "receipt": receipt,
             },
         }
     }))
     recipe = ('stable do\n  sha256 "' + sha(b"source") + '"\n'
               '  patch do\n    file "Patches/gcc/fix.diff"\n  end\nend\n').encode()
+    if failure == "unsupported_patch":
+        recipe += b"patch :DATA\n"
     monkeypatch.setattr(capture, "registry_manifest",
                         lambda f: (b"{}", "sha256:" + "b" * 64, "a" * 40, "Formula/g/gcc.rb"))
     monkeypatch.setattr(capture, "fetch",
@@ -106,14 +110,16 @@ def test_capture_checks_reinstalled_runtime(tmp_path, monkeypatch, changed):
     def brew(*args):
         if args[0] == "--cache":
             return str(bottle)
-        if args[0] == "reinstall" and changed:
+        if args[0] == "reinstall" and failure == "changed":
             library.write_bytes(b"changed")
         return ""
 
     monkeypatch.setattr(capture, "brew", brew)
     output = tmp_path / "out"
-    if changed:
-        with pytest.raises(ValueError, match="Reinstalled Homebrew runtime differs"):
+    if failure:
+        message = ("Reinstalled Homebrew runtime differs" if failure == "changed"
+                   else "unsupported or changed patches")
+        with pytest.raises(ValueError, match=message):
             capture.capture(metadata, output)
         assert not (output / "manifest.json").exists()
     else:

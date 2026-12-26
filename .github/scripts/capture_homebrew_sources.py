@@ -123,6 +123,14 @@ def save_source(output, revision, path):
     return target
 
 
+def installed_receipt(path):
+    for parent in path.parents:
+        receipt = parent / "INSTALL_RECEIPT.json"
+        if receipt.is_file():
+            return json.loads(receipt.read_text(encoding="utf-8"))
+    raise ValueError(f"No Homebrew receipt found for reinstalled runtime: {path}")
+
+
 def capture(metadata_file, output):
     if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
         raise RuntimeError("Bottle reinstallation is restricted to GitHub-hosted CI runners")
@@ -143,6 +151,7 @@ def capture(metadata_file, output):
         pkg = record["package"]
         if (pkg["formula"] != name or pkg["brew_info"]["formulae"] != formulae
                 or not pkg["receipt"]["poured_from_bottle"]
+                or pkg["receipt"]["source"]["tap"] != "homebrew/core"
                 or pkg["receipt"]["source"]["versions"]["stable"] != formula["versions"]["stable"]):
             raise ValueError("Bundled runtimes do not share the selected Homebrew bottle")
 
@@ -154,8 +163,10 @@ def capture(metadata_file, output):
     recipe_text = recipe.read_text(encoding="utf-8")
     checksums = formula["local_patch_checksums"]
     patches = re.findall(r'^\s*file\s+"(Patches/[^"]+)"', recipe_text, re.MULTILINE)
+    declarations = re.findall(r"^[ \t]*patch\b[^\n]*", recipe_text, re.MULTILINE)
     if (sorted(patches) != sorted(checksums)
-            or len(re.findall(r"^\s*patch\s+do\s*$", recipe_text, re.MULTILINE)) != len(patches)):
+            or any(line.strip() != "patch do" for line in declarations)
+            or len(declarations) != len(patches)):
         raise ValueError("Bottle recipe contains unsupported or changed patches")
     for patch in patches:
         patch = safe_source_path(patch, "Patches")
@@ -180,7 +191,10 @@ def capture(metadata_file, output):
     bottle = Path(brew("--cache", "--force-bottle", name))
     if digest(bottle) != bottle_sha:
         raise ValueError("Cached Homebrew bottle checksum mismatch")
-    shutil.copyfile(bottle, output / "bottle.tar.gz")
+    saved_bottle = output / "bottle.tar.gz"
+    shutil.copyfile(bottle, saved_bottle)
+    if digest(saved_bottle) != bottle_sha:
+        raise ValueError("Retained Homebrew bottle checksum mismatch")
     originals = output / "installed"
     originals.mkdir()
     for lib, record in libraries.items():
@@ -190,13 +204,26 @@ def capture(metadata_file, output):
         if digest(source) != record["sha256"]:
             raise ValueError(f"Homebrew runtime changed after bundling: {source}")
         shutil.copyfile(source, originals / lib)
+        if digest(originals / lib) != record["sha256"]:
+            raise ValueError(f"Retained Homebrew runtime checksum mismatch: {lib}")
 
     brew("reinstall", "--force-bottle", name)
     if digest(bottle) != bottle_sha:
         raise ValueError("Homebrew bottle changed during reinstallation")
+    receipts = []
     for lib, record in libraries.items():
         if digest(Path(record["path"])) != record["sha256"]:
             raise ValueError(f"Reinstalled Homebrew runtime differs: {lib}")
+        receipt = installed_receipt(Path(record["path"]))
+        if (not receipt["poured_from_bottle"] or receipt["source"]["tap"] != "homebrew/core"
+                or receipt["source"]["versions"]["stable"] != formula["versions"]["stable"]):
+            raise ValueError(f"Reinstalled runtime has an unexpected receipt: {lib}")
+        receipts.append(receipt)
+    if any(receipt != receipts[0] for receipt in receipts[1:]):
+        raise ValueError("Reinstalled runtimes have different Homebrew receipts")
+    (output / "reinstalled-receipt.json").write_text(
+        json.dumps(receipts[0], indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     result = {
         "formula": name, "version": formula["versions"]["stable"], "registry_repository": repo,
         "registry_tag": registry_tag, "bottle_ref": ref, "bottle_sha256": bottle_sha,
