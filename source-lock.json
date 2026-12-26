@@ -1,0 +1,9 @@
+{
+  "Cbc": "24e9f22729ebe0363b800c9f27556f7c9b27af17",
+  "Cgl": "7f6f52860e9690c00e22e15ba01a74396bcb97cc",
+  "Clp": "a0bbf094fe0a52d9cd26a989ba21e22c37ff3be8",
+  "CoinUtils": "f998b8a35ca76133b1649d764c79f75b43efb1dc",
+  "OpenBLAS": "e0166008be8e466242aa76b2ff75ce3f0fbf574a",
+  "Osi": "00b51e1b00c0cf15a76558bdcfd4f9f129b9a043",
+  "SuiteSparse": "42151688813c45846a597edcb601435a0e38f3dd"
+}

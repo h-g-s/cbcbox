@@ -149,8 +149,7 @@ Dispatch the full build on an existing `v<version>` tag matching
 tests and relocated archive smoke tests pass on all targets, the workflow
 attaches the five archives, Windows, macOS and Linux installers and four Linux packages to a
 draft release. The
-COIN-OR repositories are built from their moving `master` branches, so a
-cbcbox tag alone does not pin the dependency commits. Review compatibility,
-upstream source revisions, exact toolchain source packages, and third-party
+Dependency revisions are pinned in `source-lock.json`. Review compatibility,
+the exact toolchain source packages, and third-party
 redistribution notices before publishing the draft. See `licenses/NOTICE.md`
 in the distribution.

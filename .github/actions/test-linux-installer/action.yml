@@ -17,4 +17,4 @@ runs:
         shellcheck .github/scripts/linux-installer.sh
         python .github/scripts/package_linux_installer.py "standalone/cbcbox-linux-${arch}.tar.gz" standalone "$arch"
         CBCBOX_TEST_INSTALLER="standalone/cbcbox-setup-linux-${arch}.run" CBCBOX_TEST_SUDO=1 \
-          python -m pytest --noconftest -q tests/test_linux_installer.py
+          python -m pytest --noconftest -q tests/test_linux_installer.py tests/test_clone_source.py

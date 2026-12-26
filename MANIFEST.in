@@ -1,2 +1,3 @@
 include cbcbox_build.py
+include source-lock.json
 recursive-include licenses *.md *.txt

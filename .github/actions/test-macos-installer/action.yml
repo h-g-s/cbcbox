@@ -16,4 +16,4 @@ runs:
         arch="${PLATFORM#macos-}"
         python .github/scripts/package_macos.py "standalone/cbcbox-macos-${arch}.tar.gz" standalone "$arch"
         CBCBOX_TEST_MACOS_INSTALLER="standalone/cbcbox-setup-macos-${arch}.pkg" \
-          python -m pytest --noconftest -q tests/test_package_macos.py
+          python -m pytest --noconftest -q tests/test_package_macos.py tests/test_clone_source.py

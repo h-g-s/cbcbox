@@ -12,7 +12,9 @@
 
 **cbcbox** is a high-performance, self-contained Python distribution of the
 [CBC](https://github.com/coin-or/Cbc) MILP solver (COIN-OR Branch and Cut),
-built from the latest COIN-OR `master` branch.
+built from the COIN-OR revisions in `source-lock.json`.
+To update dependencies, change the lock to tested commits. Existing source
+checkouts must be clean and at those commits; the build will not modify them.
 
 On x86_64 (Linux, macOS, Windows) the wheel ships both a **[Haswell](https://en.wikipedia.org/wiki/Haswell_(microarchitecture))-optimised** binary
 ([AVX2](https://en.wikipedia.org/wiki/Advanced_Vector_Extensions)/[FMA](https://en.wikipedia.org/wiki/FMA_instruction_set)) for maximum speed and a **generic** build with
@@ -204,11 +206,11 @@ in the following order:
 
 | Component | Version / branch | Purpose |
 |---|---|---|
-| **Cbc** | master | Branch-and-cut MIP solver |
-| **Cgl** | master | Cut generation library |
-| **Clp** | master | Simplex LP solver (used as the MIP node relaxation) |
-| **Osi** | master | Open Solver Interface |
-| **CoinUtils** | master | Utility library (shared by all COIN-OR packages) |
+| **Cbc** | locked commit | Branch-and-cut MIP solver |
+| **Cgl** | locked commit | Cut generation library |
+| **Clp** | locked commit | Simplex LP solver (used as the MIP node relaxation) |
+| **Osi** | locked commit | Open Solver Interface |
+| **CoinUtils** | locked commit | Utility library (shared by all COIN-OR packages) |
 | **[AMD](https://github.com/DrTimothyAldenDavis/SuiteSparse)** (SuiteSparse v7.12.2) | v7.12.2 | Sparse matrix fill-reducing ordering |
 | **[OpenBLAS](https://github.com/OpenMathLib/OpenBLAS)** | v0.3.34 | Optimised BLAS/LAPACK for LP basis factorisation |
 

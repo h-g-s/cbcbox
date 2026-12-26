@@ -1,6 +1,7 @@
 """Tests for source-clone retries without importing the build driver."""
 
 import importlib.util
+import json
 import subprocess
 from pathlib import Path
 
@@ -115,3 +116,46 @@ def test_tagged_checkout_rejects_wrong_or_modified_source(tmp_path, monkeypatch,
     monkeypatch.setattr(build.subprocess, "check_output", git)
     with pytest.raises(RuntimeError, match="refusing"):
         build.clone_tagged_source("url", "v0.3.34", dest)
+
+
+def test_pinned_checkout_uses_locked_commit_and_preserves_existing_changes(tmp_path):
+    repo = tmp_path / "upstream"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-b", "master", str(repo)], check=True)
+    def commit(contents):
+        (repo / "source").write_text(contents)
+        subprocess.run(["git", "-C", str(repo), "add", "source"], check=True)
+        subprocess.run(["git", "-C", str(repo), "-c", "user.name=Test",
+                        "-c", "user.email=test@example.invalid", "commit", "-m", contents],
+                       check=True, capture_output=True)
+        return subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"],
+                                       text=True).strip()
+
+    locked = commit("first")
+    newer = commit("second")
+    dest = tmp_path / "checkout"
+    assert build.clone_pinned_source(repo.as_uri(), "master", locked, dest) == locked
+    assert (dest / "source").read_text() == "first"
+    assert build.clone_pinned_source(repo.as_uri(), "master", locked, dest) == locked
+    with pytest.raises(RuntimeError, match="refusing"):
+        build.clone_pinned_source(repo.as_uri(), "master", newer, dest)
+    (dest / "source").write_text("local work")
+    with pytest.raises(RuntimeError, match="refusing"):
+        build.clone_pinned_source(repo.as_uri(), "master", locked, dest)
+    assert (dest / "source").read_text() == "local work"
+
+
+def test_pinned_checkout_rejects_invalid_revision_without_cloning(tmp_path):
+    with pytest.raises(ValueError, match="Invalid source revision"):
+        build.clone_pinned_source("url", "master", "--upload-pack=bad", tmp_path / "source")
+    assert not list(tmp_path.iterdir())
+
+
+def test_prebuilt_manifest_must_match_every_locked_source(tmp_path):
+    manifest = tmp_path / "sources.json"
+    manifest.write_text(json.dumps({"Cbc": {"revision": "one"}, "Clp": {"revision": "two"}}))
+    build.verify_source_manifest(manifest, {"Cbc": "one", "Clp": "two"})
+    with pytest.raises(RuntimeError, match="Clp"):
+        build.verify_source_manifest(manifest, {"Cbc": "one", "Clp": "different"})
+    with pytest.raises(RuntimeError, match="Osi"):
+        build.verify_source_manifest(manifest, {"Osi": "missing"})

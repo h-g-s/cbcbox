@@ -18,8 +18,9 @@ _build_spec = importlib.util.spec_from_file_location(
 )
 _build_helpers = importlib.util.module_from_spec(_build_spec)
 _build_spec.loader.exec_module(_build_helpers)
-clone_source = _build_helpers.clone_source
 clone_tagged_source = _build_helpers.clone_tagged_source
+clone_pinned_source = _build_helpers.clone_pinned_source
+verify_source_manifest = _build_helpers.verify_source_manifest
 
 # ── Wheel customisation ───────────────────────────────────────────────────────
 
@@ -55,8 +56,10 @@ NPROC    = str(max(1, multiprocessing.cpu_count()))
 SUITESPARSE_TAG = "v7.12.2"
 OPENBLAS_TAG    = "v0.3.34"
 
-# Build the COIN-OR stack from the master branch.
+# Clone the COIN-OR branch, then check out its locked revision.
 COIN_OR_BRANCH  = "master"
+with open(os.path.join(THIS_DIR, "source-lock.json"), encoding="utf-8") as source_lock:
+    SOURCE_LOCK = json.load(source_lock)
 
 # -ffp-contract=off disables the compiler's automatic fusion of separate
 # multiply/add operations into a single FMA instruction. FMA computes the
@@ -147,50 +150,9 @@ def _is_x86_64() -> bool:
     return platform.machine().lower() in ("x86_64", "amd64")
 
 
-def clone_if_missing(name, url, branch="master", *, update_existing_branch=False):
+def clone_if_missing(name, url, branch="master"):
     dest = os.path.join(THIS_DIR, name)
-    if not os.path.exists(dest):
-        # Use native git directly — avoids routing through MSYS2 where git
-        # may not be on PATH, and avoids any path-conversion of the URL.
-        clone_source(url, branch, dest)
-    elif update_existing_branch:
-        # Existing COIN-OR clones may still be on "next". Fetch the requested
-        # branch and fast-forward it, without discarding local commits or edits.
-        subprocess.run(
-            ["git", "-C", dest, "fetch", "origin", branch],
-            check=True,
-        )
-        branch_exists = subprocess.run(
-            ["git", "-C", dest, "show-ref", "--verify", "--quiet",
-             f"refs/heads/{branch}"],
-            check=False,
-        ).returncode == 0
-        if branch_exists:
-            subprocess.run(
-                ["git", "-C", dest, "checkout", branch],
-                check=True,
-            )
-            subprocess.run(
-                ["git", "-C", dest, "merge", "--ff-only", "FETCH_HEAD"],
-                check=True,
-            )
-        else:
-            subprocess.run(
-                ["git", "-C", dest, "checkout", "-b", branch, "FETCH_HEAD"],
-                check=True,
-            )
-    else:
-        # Pull the latest commits so that a stale shallow clone never causes
-        # API-mismatch build failures (e.g. a new method added to Clp that
-        # Cbc already calls, but the local clone predates the push).
-        print(f">>> git -C {dest} pull --ff-only", flush=True)
-        subprocess.run(
-            ["git", "-C", dest, "pull", "--ff-only"],
-            check=True,
-        )
-    revision = subprocess.check_output(
-        ["git", "-C", dest, "rev-parse", "HEAD"], text=True
-    ).strip()
+    revision = clone_pinned_source(url, branch, SOURCE_LOCK[name], dest)
     _SOURCE_REVISIONS[name] = {"url": url, "revision": revision}
     print(f">>> {name} source revision: {revision}", flush=True)
     return dest
@@ -204,6 +166,8 @@ def build_openblas(dest_dir, *, dynamic_arch=False, target=None, extra_cflags=""
     url = "https://github.com/xianyi/OpenBLAS.git"
     src = os.path.join(THIS_DIR, f"OpenBLAS-{OPENBLAS_TAG}")
     revision = clone_tagged_source(url, OPENBLAS_TAG, src)
+    if revision != SOURCE_LOCK["OpenBLAS"]:
+        raise RuntimeError(f"{OPENBLAS_TAG} does not match the locked OpenBLAS revision")
     _SOURCE_REVISIONS["OpenBLAS"] = {"url": url, "revision": revision}
     print(f">>> OpenBLAS source revision: {revision}", flush=True)
     # OpenBLAS builds in-tree; always clean before each build so that a
@@ -385,9 +349,7 @@ def build_coin_or(dest_dir=None, extra_cxxflags="", extra_ldflags="", is_debug=F
         bld_suffix = "_build_debug"
 
     for name, url in COIN_REPOS:
-        src = clone_if_missing(
-            name, url, COIN_OR_BRANCH, update_existing_branch=True
-        )
+        src = clone_if_missing(name, url, COIN_OR_BRANCH)
         bld = os.path.join(src, bld_suffix)
         os.makedirs(bld, exist_ok=True)
 
@@ -968,6 +930,11 @@ def _bundle_dist(dist_dir):
         with open(os.path.join(source_dir, "sources.json"), "w", encoding="utf-8") as f:
             json.dump(source_revisions, f, indent=2, sort_keys=True)
             f.write("\n")
+    if os.path.isfile(os.path.join(dist_dir, "bin", _cbc_exe)):
+        manifest = os.path.join(dist_dir, "share", "doc", "cbcbox", "sources.json")
+        if not os.path.isfile(manifest):
+            raise RuntimeError(f"Missing source manifest for prebuilt distribution: {dist_dir}")
+        verify_source_manifest(manifest, SOURCE_LOCK)
     lib_dir    = os.path.join(dist_dir, "lib")
     bundle_dir = os.path.join(dist_dir, "bin") if platform.system() == "Windows" else lib_dir
 
@@ -1132,7 +1099,7 @@ if not os.environ.get("CBCBOX_BUILD_ONLY"):
     long_description = """\
 **cbcbox** ships pre-built binaries of the
 [CBC](https://github.com/coin-or/Cbc) MILP solver (COIN-OR Branch and Cut),
-built from the latest master branch of the COIN-OR repositories.
+built from the COIN-OR revisions in source-lock.json.
 
 Built with:
 - OpenBLAS for optimised BLAS/LAPACK routines
