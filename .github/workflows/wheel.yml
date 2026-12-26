@@ -107,13 +107,19 @@ jobs:
                      pip install setuptools wheel patchelf &&
                      cd /project &&
                      python setup.py build_ext &&
-                     python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist.json'
+                     python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist.json &&
+                     python .github/scripts/capture_centos_sources.py runtime-origins/cbc_dist-packages.json runtime-sources-linux-arm64-generic'
           sudo chown -R "$USER:$USER" cbc_dist/ 2>/dev/null || true
           tar -czf cbc_dist_generic.tar.gz cbc_dist/
       - uses: actions/upload-artifact@v4
         with:
           name: runtime-origins-linux-arm64-generic
           path: runtime-origins/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-sources-linux-arm64-generic
+          path: runtime-sources-linux-arm64-generic/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -345,13 +351,19 @@ jobs:
                      pip install setuptools wheel patchelf &&
                      cd /project &&
                      python setup.py build_ext &&
-                     python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist.json'
+                     python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist.json &&
+                     python .github/scripts/capture_centos_sources.py runtime-origins/cbc_dist-packages.json runtime-sources-linux-x64-generic'
           sudo chown -R "$USER:$USER" cbc_dist/ 2>/dev/null || true
           tar -czf cbc_dist_generic.tar.gz cbc_dist/
       - uses: actions/upload-artifact@v4
         with:
           name: runtime-origins-linux-x64-generic
           path: runtime-origins/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-sources-linux-x64-generic
+          path: runtime-sources-linux-x64-generic/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -382,13 +394,19 @@ jobs:
                      pip install setuptools wheel patchelf &&
                      cd /project &&
                      python setup.py build_ext &&
-                     python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist_avx2.json'
+                     python .github/scripts/capture_runtime_metadata.py runtime-origins/cbc_dist_avx2.json &&
+                     python .github/scripts/capture_centos_sources.py runtime-origins/cbc_dist_avx2-packages.json runtime-sources-linux-x64-avx2'
           sudo chown -R "$USER:$USER" cbc_dist_avx2/ 2>/dev/null || true
           tar -czf cbc_dist_avx2.tar.gz cbc_dist_avx2/
       - uses: actions/upload-artifact@v4
         with:
           name: runtime-origins-linux-x64-avx2
           path: runtime-origins/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-sources-linux-x64-avx2
+          path: runtime-sources-linux-x64-avx2/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -967,6 +985,7 @@ jobs:
       - run: python -m pip install pytest
       - run: >-
           python -m pytest --noconftest -q
+          tests/test_capture_centos_sources.py
           tests/test_capture_msys_sources.py
           tests/test_capture_runtime_metadata.py
           tests/test_clone_source.py
@@ -1239,6 +1258,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Test capture of a signed CentOS source RPM
+        if: matrix.platform == 'linux-x86_64'
+        run: |
+          printf '%s\n' '{"libgfortran.so.5":{"package":{"source_rpm":"gcc-libraries-8.3.1-2.1.1.el7.src.rpm"}}}' > centos-source-fixture.json
+          docker run --rm -v "$PWD:/project" -w /project \
+            quay.io/pypa/manylinux2014_x86_64 \
+            /opt/python/cp313-cp313/bin/python .github/scripts/capture_centos_sources.py \
+            centos-source-fixture.json centos-source-test
       - name: Validate source run ID
         env:
           SOURCE_RUN_ID: ${{ inputs.linux_installer_run_id }}
