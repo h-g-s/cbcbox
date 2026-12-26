@@ -1,4 +1,4 @@
-"""Retain signed CentOS 7 source RPMs for bundled runtime libraries."""
+"""Retain signed vendor source RPMs for bundled runtime libraries."""
 
 import argparse
 import hashlib
@@ -11,9 +11,18 @@ import urllib.request
 from pathlib import Path
 
 
-KEY_URL = "https://www.centos.org/keys/RPM-GPG-KEY-CentOS-7"
-KEY_SHA256 = "8b48b04b336bd725b9e611c441c65456a4168083c4febc28e88828d8ec14827f"
-SOURCE_URL = "https://vault.centos.org/7.9.2009/os/Source/SPackages/"
+PROFILES = {
+    "centos7": {
+        "key_url": "https://www.centos.org/keys/RPM-GPG-KEY-CentOS-7",
+        "key_sha256": "8b48b04b336bd725b9e611c441c65456a4168083c4febc28e88828d8ec14827f",
+        "source_url": "https://vault.centos.org/7.9.2009/os/Source/SPackages/",
+    },
+    "alma8": {
+        "key_url": "https://repo.almalinux.org/almalinux/RPM-GPG-KEY-AlmaLinux",
+        "key_sha256": "2cbe597b108cefbf571d8d430d238d0a7a6575eebf6c80649be5e10c323e7023",
+        "source_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/",
+    },
+}
 SOURCE_NAME = re.compile(r"[A-Za-z0-9._+~-]+\.src\.rpm")
 
 
@@ -36,7 +45,8 @@ def rpm(db, *args):
     )
 
 
-def capture(metadata_file, output):
+def capture(metadata_file, output, distribution):
+    profile = PROFILES[distribution]
     libraries = json.loads(metadata_file.read_text(encoding="utf-8"))
     sources = {}
     for name, library in libraries.items():
@@ -52,16 +62,16 @@ def capture(metadata_file, output):
         work = Path(work)
         db = work / "rpmdb"
         db.mkdir()
-        key = work / "centos7-key"
-        download(KEY_URL, key)
-        if sha256(key) != KEY_SHA256:
-            raise RuntimeError("CentOS 7 signing key does not match the pinned checksum")
+        key = work / "vendor-key"
+        download(profile["key_url"], key)
+        if sha256(key) != profile["key_sha256"]:
+            raise RuntimeError(f"{distribution} signing key does not match the pinned checksum")
         rpm(db, "--initdb")
         rpm(db, "--import", key)
         manifest = []
         for filename, bundled in sorted(sources.items()):
             target = output / filename
-            url = SOURCE_URL + filename
+            url = profile["source_url"] + filename
             download(url, target)
             signature = rpm(db, "-Kv", target)
             if not any("signature" in line.lower() and line.rstrip().endswith(": OK")
@@ -79,6 +89,7 @@ def capture(metadata_file, output):
                 "archive": filename,
                 "sha256": sha256(target),
                 "url": url,
+                "distribution": distribution,
                 "bundled_libraries": bundled,
             })
     (output / "manifest.json").write_text(
@@ -88,10 +99,11 @@ def capture(metadata_file, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--distribution", choices=sorted(PROFILES), required=True)
     parser.add_argument("metadata", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    capture(args.metadata, args.output)
+    capture(args.metadata, args.output, args.distribution)
 
 
 if __name__ == "__main__":
