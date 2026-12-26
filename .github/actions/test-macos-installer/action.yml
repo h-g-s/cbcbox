@@ -1,0 +1,19 @@
+name: Build and test macOS installer
+description: Package a macOS standalone archive and test user and system installation
+inputs:
+  platform:
+    description: macOS platform, macos-x86_64 or macos-arm64
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Build and verify macOS installer
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      run: |
+        case "$PLATFORM" in macos-x86_64|macos-arm64) ;; *) echo "::error::Invalid platform"; exit 1 ;; esac
+        arch="${PLATFORM#macos-}"
+        python .github/scripts/package_macos.py "standalone/cbcbox-macos-${arch}.tar.gz" standalone "$arch"
+        CBCBOX_TEST_MACOS_INSTALLER="standalone/cbcbox-setup-macos-${arch}.pkg" \
+          python -m pytest --noconftest -q tests/test_package_macos.py

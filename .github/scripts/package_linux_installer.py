@@ -29,6 +29,10 @@ def build(archive, output, arch):
             name = str(path)
             if name in seen:
                 raise ValueError(f"Duplicate installer archive member: {name}")
+            if len(path.parts) > 1 and path.parts[1] in {
+                ".cbcbox-manifest", ".cbcbox-uninstaller",
+            }:
+                raise ValueError(f"Reserved installer archive member: {name}")
             seen.add(name)
         if missing := expected - seen:
             raise ValueError(f"Missing installer payload: {sorted(missing)}")

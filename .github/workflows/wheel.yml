@@ -34,6 +34,11 @@ on:
         required: false
         type: string
         default: ''
+      macos_installer_run_id:
+        description: 'Retest only macOS installers using wheel artifacts from this workflow run ID'
+        required: false
+        type: string
+        default: ''
       test_scope:
         description: 'Tests to run: full suite, parallel repro, or bounded diagnostics'
         required: false
@@ -63,9 +68,12 @@ jobs:
     if: >-
       (inputs.windows_only && inputs.macos_intel_only) ||
       (inputs.windows_installer_run_id && (inputs.macos_intel_only || inputs.crash_repro ||
-       inputs.linux_installer_run_id || inputs.draft_release ||
+       inputs.linux_installer_run_id || inputs.macos_installer_run_id || inputs.draft_release ||
        (inputs.publish != '' && inputs.publish != 'none'))) ||
       (inputs.linux_installer_run_id && (inputs.windows_only || inputs.macos_intel_only ||
+       inputs.macos_installer_run_id || inputs.crash_repro || inputs.draft_release ||
+       (inputs.publish != '' && inputs.publish != 'none'))) ||
+      (inputs.macos_installer_run_id && (inputs.windows_only || inputs.macos_intel_only ||
        inputs.crash_repro || inputs.draft_release || (inputs.publish != '' && inputs.publish != 'none')))
     runs-on: ubuntu-latest
     steps:
@@ -77,7 +85,7 @@ jobs:
 
   compile-linux-arm64-generic:
     name: Compile Linux ARM64 generic
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
@@ -107,7 +115,7 @@ jobs:
 
   compile-linux-arm64-debug:
     name: Compile Linux ARM64 debug+ASan
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
@@ -198,7 +206,7 @@ jobs:
 
   compile-macos-arm64-generic:
     name: Compile macOS ARM64 generic
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -219,7 +227,7 @@ jobs:
 
   compile-macos-arm64-debug:
     name: Compile macOS ARM64 debug+ASan
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -301,7 +309,7 @@ jobs:
 
   compile-linux-x64-generic:
     name: Compile Linux x86_64 generic
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -331,7 +339,7 @@ jobs:
 
   compile-linux-x64-avx2:
     name: Compile Linux x86_64 AVX2
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -361,7 +369,7 @@ jobs:
 
   compile-linux-x64-debug:
     name: Compile Linux x86_64 debug+ASan+AVX2
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -457,7 +465,7 @@ jobs:
 
   compile-macos-intel-generic:
     name: Compile macOS Intel generic
-    if: github.event.inputs.windows_only != 'true' && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -478,7 +486,7 @@ jobs:
 
   compile-macos-intel-avx2:
     name: Compile macOS Intel AVX2
-    if: github.event.inputs.windows_only != 'true' && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -499,7 +507,7 @@ jobs:
 
   compile-macos-intel-debug:
     name: Compile macOS Intel debug+ASan+AVX2
-    if: github.event.inputs.windows_only != 'true' && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -582,7 +590,7 @@ jobs:
 
   compile-windows-generic:
     name: Compile Windows generic
-    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id }}
+    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -613,7 +621,7 @@ jobs:
 
   compile-windows-avx2:
     name: Compile Windows AVX2
-    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id }}
+    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -644,7 +652,7 @@ jobs:
 
   compile-windows-debug:
     name: Compile Windows debug+AVX2
-    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id }}
+    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -681,7 +689,7 @@ jobs:
 
   compile-windows-release-symbols:
     name: Compile Windows release+symbols (exact release flags, -g added)
-    if: github.event.inputs.crash_repro == 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id
+    if: github.event.inputs.crash_repro == 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -893,7 +901,7 @@ jobs:
 
   test-windows-packaging:
     name: Test Windows packaging helpers
-    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id }}
+    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -1064,6 +1072,14 @@ jobs:
         uses: ./.github/actions/test-linux-installer
         with:
           platform: ${{ matrix.platform }}
+      - name: Install macOS test dependencies
+        if: startsWith(matrix.platform, 'macos-')
+        run: python -m pip install pytest
+      - name: Build and verify macOS installer
+        if: startsWith(matrix.platform, 'macos-')
+        uses: ./.github/actions/test-macos-installer
+        with:
+          platform: ${{ matrix.platform }}
       - uses: actions/upload-artifact@v4
         with:
           name: standalone-${{ matrix.platform }}
@@ -1094,7 +1110,7 @@ jobs:
   retest-windows-installer:
     name: Retest Windows installer from existing wheel
     if: >-
-      inputs.windows_installer_run_id && !inputs.linux_installer_run_id &&
+      inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id &&
       !inputs.macos_intel_only && !inputs.crash_repro &&
       !inputs.draft_release && (inputs.publish == '' || inputs.publish == 'none')
     runs-on: windows-latest
@@ -1130,7 +1146,7 @@ jobs:
   retest-linux-installer:
     name: Retest Linux installer (${{ matrix.platform }})
     if: >-
-      inputs.linux_installer_run_id && !inputs.windows_installer_run_id && !inputs.windows_only &&
+      inputs.linux_installer_run_id && !inputs.windows_installer_run_id && !inputs.macos_installer_run_id && !inputs.windows_only &&
       !inputs.macos_intel_only && !inputs.crash_repro && !inputs.draft_release &&
       (inputs.publish == '' || inputs.publish == 'none')
     strategy:
@@ -1174,6 +1190,56 @@ jobs:
           path: standalone/cbcbox-setup-*.run
           if-no-files-found: error
 
+  retest-macos-installer:
+    name: Retest macOS installer (${{ matrix.platform }})
+    if: >-
+      inputs.macos_installer_run_id && !inputs.linux_installer_run_id && !inputs.windows_installer_run_id &&
+      !inputs.windows_only && !inputs.macos_intel_only && !inputs.crash_repro && !inputs.draft_release &&
+      (inputs.publish == '' || inputs.publish == 'none')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-x86_64
+            runner: macos-15-intel
+            wheel: cibw-wheels-macOS-X64
+          - platform: macos-arm64
+            runner: macos-15
+            wheel: cibw-wheels-macOS-ARM64
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Validate source run ID
+        env:
+          SOURCE_RUN_ID: ${{ inputs.macos_installer_run_id }}
+        run: |
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::Run ID must be numeric"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.wheel }}
+          path: wheelhouse/
+          run-id: ${{ inputs.macos_installer_run_id }}
+          github-token: ${{ github.token }}
+      - name: Create standalone archive
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: python .github/scripts/package_standalone.py wheelhouse standalone "$PLATFORM"
+      - run: python -m pip install pytest
+      - uses: ./.github/actions/test-macos-installer
+        with:
+          platform: ${{ matrix.platform }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-retest-${{ matrix.platform }}
+          path: standalone/cbcbox-setup-macos-*.pkg
+          if-no-files-found: error
+
   draft-github-release:
     name: Create draft GitHub Release
     if: inputs.draft_release
@@ -1201,13 +1267,14 @@ jobs:
           gh release create "$tag" --verify-tag --draft --title "cbcbox $tag" \
             --generate-notes standalone/cbcbox-{linux-x86_64,linux-aarch64,macos-x86_64,macos-arm64}.tar.gz \
             standalone/cbcbox-windows-x86_64.zip standalone/*-setup-windows-x86_64.exe \
-            standalone/cbcbox-setup-linux-{x86_64,aarch64}.run standalone/*.deb standalone/*.rpm
+            standalone/cbcbox-setup-linux-{x86_64,aarch64}.run \
+            standalone/cbcbox-setup-macos-{x86_64,arm64}.pkg standalone/*.deb standalone/*.rpm
 
   # ── Combine performance reports ───────────────────────────────────────────────
 
   combine_reports:
     name: Combine performance reports
-    if: always() && github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id
+    if: always() && github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
     needs:
       - package-linux-arm64
       - package-macos-arm64

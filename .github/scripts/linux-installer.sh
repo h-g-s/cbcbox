@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2016
-set -euo pipefail
+set -Eeuo pipefail
 
 arch="@ARCH@"
 scope=""
 prefix=""
 assume_yes=0
 path_choice="ask"
+action=install
 
 usage() {
     cat <<'EOF'
-Usage: ./cbcbox-setup-linux-ARCH.run [--user|--system] [--yes]
+Usage: ./cbcbox-setup-linux-ARCH.run [--upgrade|--uninstall] [--user|--system] [--yes]
        [--update-path|--no-path] [--prefix ABSOLUTE_PATH]
 
-Install for the current user or system-wide. Existing installations are not
-overwritten. --yes accepts non-destructive prompts but does not edit shell
-configuration; use --update-path to explicitly allow that change.
+Install, upgrade or uninstall for the current user or system-wide. Upgrades
+and removal replace or remove shipped files, including locally modified ones;
+unrelated files are preserved. --yes confirms the selected operation but does
+not edit shell configuration; use --update-path to explicitly allow that change.
 EOF
 }
 
@@ -28,6 +30,10 @@ while (($#)); do
             scope="${1#--}"
             ;;
         --yes) assume_yes=1 ;;
+        --upgrade|--uninstall)
+            [[ "$action" == install ]] || fail "Choose only one operation"
+            action="${1#--}"
+            ;;
         --update-path)
             [[ "$path_choice" == ask ]] || fail "Choose only one PATH option"
             path_choice=yes
@@ -101,16 +107,90 @@ bindir="$prefix/bin"
 applications="$prefix/share/applications"
 names=(cbcbox-cbc cbcbox-cbc-generic)
 [[ "$arch" != x86_64 ]] || names+=(cbcbox-cbc-haswell)
+names+=(cbcbox-uninstall)
 destinations=("$target" "$applications/cbcbox.desktop" "$applications/cbcbox-reference.desktop")
 for name in "${names[@]}"; do destinations+=("$bindir/$name"); done
-for path in "${destinations[@]}"; do
-    if privileged test -e "$path" || privileged test -L "$path"; then
-        fail "Refusing to overwrite existing path: $path"
+manifest="$target/.cbcbox-manifest"
+safe_file() {
+    local rel="$1" parent
+    [[ -n "$rel" && "$rel" != /* && "$rel" != *$'\r'* && "$rel" != *$'\n'* ]] ||
+        fail "Invalid installation manifest entry"
+    case "/$rel/" in */../*|*/./*|*//* ) fail "Unsafe installation manifest entry: $rel" ;; esac
+    case "$rel" in .cbcbox-manifest|.cbcbox-uninstaller) fail "Reserved manifest entry: $rel" ;; esac
+    parent="${rel%/*}"
+    while [[ "$parent" != "$rel" && "$parent" != . ]]; do
+        [[ ! -L "$target/$parent" ]] || fail "Refusing to follow a replaced directory: $target/$parent"
+        rel="$parent"
+        parent="${rel%/*}"
+    done
+}
+if [[ "$action" == install ]]; then
+    for path in "${destinations[@]}"; do
+        if privileged test -e "$path" || privileged test -L "$path"; then
+            fail "Refusing to overwrite existing path: $path"
+        fi
+    done
+else
+    [[ ! -L "$target" && -f "$manifest" && ! -L "$manifest" ]] ||
+        fail "No managed installation found at $target (older installers require manual removal)"
+    while IFS= read -r rel || [[ -n "$rel" ]]; do
+        safe_file "$rel"
+        [[ ! -d "$target/$rel" || -L "$target/$rel" ]] ||
+            fail "A managed file was replaced by a directory: $target/$rel"
+    done < "$manifest"
+    if ((assume_yes == 0)); then
+        printf '%s managed files at %s? Modified shipped files may be replaced or removed; other files are preserved. [y/N] ' \
+            "$action" "$target"
+        read -r answer || answer=""
+        case "$answer" in y|Y|yes|YES) ;; *) fail "Operation cancelled" ;; esac
     fi
-done
+fi
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/cbcbox-installer.XXXXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
+
+if [[ "$action" == uninstall ]]; then
+    for path in "$bindir/cbcbox-uninstall" "$applications/cbcbox.desktop" \
+                "$applications/cbcbox-reference.desktop"; do
+        [[ ! -L "$path" && ! -d "$path" ]] ||
+            fail "Managed entry was replaced by a symlink or directory: $path"
+    done
+    while IFS= read -r rel || [[ -n "$rel" ]]; do
+        privileged rm -f -- "$target/$rel"
+        parent="${rel%/*}"
+        while [[ "$parent" != "$rel" && "$parent" != . ]]; do
+            if [[ -d "$target/$parent" && ! -L "$target/$parent" ]]; then
+                privileged rmdir --ignore-fail-on-non-empty -- "$target/$parent"
+            fi
+            rel="$parent"
+            parent="${rel%/*}"
+        done
+    done < "$manifest"
+    for name in "${names[@]}"; do
+        case "$name" in
+            cbcbox-cbc) expected=cbcbox-cbc-generic ;;
+            cbcbox-cbc-generic) expected=../lib/cbcbox/generic/bin/cbc ;;
+            cbcbox-cbc-haswell) expected=../lib/cbcbox/haswell/bin/cbc ;;
+            cbcbox-uninstall)
+                privileged rm -f -- "$bindir/$name"
+                continue
+                ;;
+        esac
+        if [[ -L "$bindir/$name" && "$(readlink "$bindir/$name")" == "$expected" ]]; then
+            privileged rm -f -- "$bindir/$name"
+        elif [[ -e "$bindir/$name" || -L "$bindir/$name" ]]; then
+            printf 'Preserving changed command: %s\n' "$bindir/$name" >&2
+        fi
+    done
+    for path in "$applications/cbcbox.desktop" "$applications/cbcbox-reference.desktop"; do
+        privileged rm -f -- "$path"
+    done
+    privileged rm -f -- "$manifest" "$target/.cbcbox-uninstaller"
+    privileged rmdir --ignore-fail-on-non-empty -- "$target"
+    printf 'Uninstalled. Shell PATH entries were left unchanged; remove the cbcbox markers manually if desired.\n'
+    exit 0
+fi
+
 line="$(awk '/^# __CBCBOX_PAYLOAD_BELOW__$/ {print NR + 1; exit}' "$0")"
 [[ "$line" =~ ^[0-9]+$ ]] || fail "Installer payload not found"
 tail -n +"$line" "$0" | tar -xz -C "$work"
@@ -121,6 +201,17 @@ bundle="$work/cbcbox-linux-$arch"
 if [[ "$arch" == x86_64 ]]; then
     [[ -x "$bundle/haswell/bin/cbc" ]] || fail "Haswell payload is missing"
 fi
+(cd "$bundle" && find . -type f -printf '%P\n' | LC_ALL=C sort) > "$work/new-manifest"
+while IFS= read -r rel || [[ -n "$rel" ]]; do
+    safe_file "$rel"
+    if [[ "$action" == upgrade ]] && ! grep -Fxq -- "$rel" "$manifest" &&
+       { [[ -e "$target/$rel" ]] || [[ -L "$target/$rel" ]]; }; then
+        fail "New payload would overwrite an unrelated file: $target/$rel"
+    fi
+done < "$work/new-manifest"
+awk '/^# __CBCBOX_PAYLOAD_BELOW__$/ {exit} {print}' "$0" > "$work/uninstaller"
+printf '#!/usr/bin/env bash\nexec %q --uninstall --%s --prefix %q "$@"\n' \
+    "$target/.cbcbox-uninstaller" "$scope" "$prefix" > "$work/uninstall-command"
 
 desktop_escape() {
     printf '%s' "$1" | sed 's/\\/\\\\\\\\/g; s/"/\\"/g; s/\$/\\$/g; s/`/\\`/g; s/%/%%/g'
@@ -149,20 +240,60 @@ Terminal=false
 Categories=Science;Math;Documentation;
 EOF
 
-printf 'Installing CBC Box to %s\n' "$target"
-privileged mkdir -p -- "$prefix/lib" "$bindir" "$applications"
-privileged mkdir -- "$target" || fail "Could not create $target"
-trap 'printf "Installation failed; inspect the incomplete installation at %s\n" "$target" >&2' ERR
-if ! privileged cp -a --no-preserve=ownership -- "$bundle/." "$target/"; then
-    fail "Copy failed; inspect the incomplete installation at $target"
+printf '%s CBC Box at %s\n' "$action" "$target"
+if [[ "$action" == upgrade ]]; then
+    cp -- "$manifest" "$work/old-manifest"
+    : > "$work/backup-list"
+    while IFS= read -r rel || [[ -n "$rel" ]]; do
+        if [[ -e "$target/$rel" || -L "$target/$rel" ]]; then
+            printf '%s\0' "$rel" >> "$work/backup-list"
+        fi
+    done < "$work/old-manifest"
+    printf '%s\0' .cbcbox-manifest .cbcbox-uninstaller >> "$work/backup-list"
+    privileged tar -C "$target" --null --no-recursion -T "$work/backup-list" -cf "$work/backup.tar"
+    # shellcheck disable=SC2329
+    rollback() {
+        trap - ERR
+        set +e
+        local rollback_failed=0
+        while IFS= read -r rel || [[ -n "$rel" ]]; do
+            if ! grep -Fxq -- "$rel" "$work/old-manifest"; then
+                privileged rm -f -- "$target/$rel" || rollback_failed=1
+            fi
+        done < "$work/new-manifest"
+        privileged tar -C "$target" --unlink-first -xf "$work/backup.tar" || rollback_failed=1
+        if ((rollback_failed)); then
+            trap - EXIT
+            printf 'Rollback failed; backup retained at %s\n' "$work/backup.tar" >&2
+        else
+            printf 'Upgrade failed; original managed files restored.\n' >&2
+        fi
+        exit 1
+    }
+    trap rollback ERR
+    while IFS= read -r rel || [[ -n "$rel" ]]; do
+        if ! grep -Fxq -- "$rel" "$work/new-manifest"; then
+            privileged rm -f -- "$target/$rel"
+        fi
+    done < "$work/old-manifest"
+else
+    privileged mkdir -p -- "$prefix/lib" "$bindir" "$applications"
+    privileged mkdir -- "$target" || fail "Could not create $target"
+    trap 'printf "Installation failed; inspect the incomplete installation at %s\n" "$target" >&2' ERR
 fi
-privileged ln -s -- ../lib/cbcbox/generic/bin/cbc "$bindir/cbcbox-cbc-generic"
-privileged ln -s -- cbcbox-cbc-generic "$bindir/cbcbox-cbc"
-if [[ "$arch" == x86_64 ]]; then
-    privileged ln -s -- ../lib/cbcbox/haswell/bin/cbc "$bindir/cbcbox-cbc-haswell"
+privileged cp -a --remove-destination --no-preserve=ownership -- "$bundle/." "$target/"
+privileged install -m 755 -- "$work/uninstaller" "$target/.cbcbox-uninstaller"
+privileged install -m 644 -- "$work/new-manifest" "$manifest"
+if [[ "$action" == install ]]; then
+    privileged ln -s -- ../lib/cbcbox/generic/bin/cbc "$bindir/cbcbox-cbc-generic"
+    privileged ln -s -- cbcbox-cbc-generic "$bindir/cbcbox-cbc"
+    if [[ "$arch" == x86_64 ]]; then
+        privileged ln -s -- ../lib/cbcbox/haswell/bin/cbc "$bindir/cbcbox-cbc-haswell"
+    fi
+    privileged install -m 755 -- "$work/uninstall-command" "$bindir/cbcbox-uninstall"
+    privileged install -m 644 -- "$work/cbcbox.desktop" "$applications/cbcbox.desktop"
+    privileged install -m 644 -- "$work/cbcbox-reference.desktop" "$applications/cbcbox-reference.desktop"
 fi
-privileged install -m 644 -- "$work/cbcbox.desktop" "$applications/cbcbox.desktop"
-privileged install -m 644 -- "$work/cbcbox-reference.desktop" "$applications/cbcbox-reference.desktop"
 trap - ERR
 
 configs=()

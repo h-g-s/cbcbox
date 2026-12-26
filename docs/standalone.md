@@ -19,6 +19,7 @@ downloads are kept on [GitHub Releases](https://github.com/h-g-s/cbcbox/releases
 Linux artifacts also contain `.deb` and `.rpm` packages for x86_64 and aarch64.
 They also contain self-extracting `.run` installers for both architectures.
 The Windows artifact also contains an NSIS `.exe` installer.
+The macOS artifacts also contain `.pkg` installers for Intel and Apple Silicon.
 Development packages use a prerelease version derived from the workflow run;
 packages built from a matching version tag use the release version.
 
@@ -53,7 +54,16 @@ installations go under `/usr/local` and offer `sudo` when needed. Both add
 generic and, on x86_64, Haswell commands and application-menu entries. The
 installer offers to add its `bin` directory to all detected shell configuration
 files together; no library environment variable is needed. It refuses to
-overwrite existing files. Automatic upgrade and uninstall are not yet provided.
+overwrite existing files.
+
+To upgrade, run the new installer with `--upgrade` and select the original
+scope and, if used, the same `--prefix`. To uninstall, run
+`cbcbox-uninstall` from the installed `bin` directory, or run the installer
+with `--uninstall` and the original scope and prefix. Both operations ask for
+confirmation because shipped files are replaced or removed even if modified;
+unrelated files are preserved. Installations made with an older installer
+without a managed-file manifest require manual removal. Uninstall leaves
+shell PATH blocks in place; remove the marked cbcbox blocks manually if desired.
 
 For unattended installation, select `--user` or `--system` and `--yes`;
 `--yes` alone does not change shell configurations. Add `--update-path` to
@@ -61,6 +71,14 @@ explicitly opt in, or `--no-path` to leave them untouched. `--prefix` selects
 an absolute custom prefix, whose `bin` directory must be added manually.
 System-wide unattended installation requires passwordless or cached `sudo`.
 Run the installer with `--help` for options.
+
+The macOS `.pkg` offers installation in the current user's home or
+system-wide. It installs under `~/usr/local` or `/usr/local` respectively,
+with solver and parameter-reference apps in the corresponding `Applications`
+folder. It does not modify shell configuration; add the appropriate `bin`
+directory to `PATH` manually. The package is unsigned and not notarized, so
+macOS may block it or require explicit user approval. Existing installations
+are not upgraded automatically.
 
 The Windows installer offers current-user and system-wide installation;
 system-wide installation requires administrator privileges. It displays the
@@ -113,8 +131,8 @@ support is unknown. A generic override is useful for comparisons and
 debugging. Until then, the portable packages use explicit paths. Library
 consumers should select a complete variant before loading or linking CBC.
 
-Portable archives, Linux packages and the Windows NSIS installer keep both
-variants; a macOS `.pkg` installer is not yet available. Installers should
+Portable archives and the Linux, macOS and Windows installers keep both
+variants. Installers should
 select the OS and architecture, not lock the install to a CPU feature set.
 
 The current macOS Intel wheel and bundled compiler runtimes target macOS 15.
@@ -129,7 +147,7 @@ objects across DLL boundaries between incompatible Windows runtimes.
 Dispatch the full build on an existing `v<version>` tag matching
 `pyproject.toml`, with `draft_release=true` and `publish=none`. After the wheel
 tests and relocated archive smoke tests pass on all targets, the workflow
-attaches the five archives, Windows installer, Linux installers and four Linux packages to a
+attaches the five archives, Windows, macOS and Linux installers and four Linux packages to a
 draft release. The
 COIN-OR repositories are built from their moving `master` branches, so a
 cbcbox tag alone does not pin the dependency commits. Review compatibility,
