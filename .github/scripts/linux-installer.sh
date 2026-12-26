@@ -251,7 +251,7 @@ if [[ "$action" == upgrade ]]; then
     done < "$work/old-manifest"
     printf '%s\0' .cbcbox-manifest .cbcbox-uninstaller >> "$work/backup-list"
     privileged tar -C "$target" --null --no-recursion -T "$work/backup-list" -cf "$work/backup.tar"
-    # shellcheck disable=SC2329
+    # shellcheck disable=SC2317,SC2329
     rollback() {
         trap - ERR
         set +e
