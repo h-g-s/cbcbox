@@ -612,6 +612,13 @@ jobs:
           CBCBOX_BUILD_VARIANT: generic
           CBCBOX_BUILD_ONLY: "1"
         run: python setup.py build_ext
+      - name: Capture bundled MSYS2 runtime sources
+        run: python .github/scripts/capture_msys_sources.py cbc_dist runtime-sources-windows-generic
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-sources-windows-generic
+          path: runtime-sources-windows-generic/
+          if-no-files-found: error
       - run: tar -czf cbc_dist_generic.tar.gz cbc_dist/
         shell: bash
       - uses: actions/upload-artifact@v4
@@ -643,6 +650,13 @@ jobs:
           CBCBOX_BUILD_VARIANT: avx2
           CBCBOX_BUILD_ONLY: "1"
         run: python setup.py build_ext
+      - name: Capture bundled MSYS2 runtime sources
+        run: python .github/scripts/capture_msys_sources.py cbc_dist_avx2 runtime-sources-windows-avx2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-sources-windows-avx2
+          path: runtime-sources-windows-avx2/
+          if-no-files-found: error
       - run: tar -czf cbc_dist_avx2.tar.gz cbc_dist_avx2/
         shell: bash
       - uses: actions/upload-artifact@v4
@@ -911,6 +925,7 @@ jobs:
       - run: python -m pip install pytest
       - run: >-
           python -m pytest --noconftest -q
+          tests/test_capture_msys_sources.py
           tests/test_clone_source.py
           tests/test_package_macos.py
           tests/test_package_windows.py
@@ -1124,7 +1139,20 @@ jobs:
         with:
           python-version: '3.13'
       - run: python -m pip install pytest
-      - run: python -m pytest --noconftest -q tests/test_package_windows.py tests/test_clone_source.py
+      - run: python -m pytest --noconftest -q tests/test_package_windows.py tests/test_clone_source.py tests/test_capture_msys_sources.py
+      - name: Install MSYS2 runtime for source-capture test
+        shell: C:\msys64\usr\bin\bash.exe -l {0}
+        run: |
+          pacman-key --init
+          pacman-key --populate msys2
+          pacman -Sy --noconfirm
+          pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-libquadmath
+      - name: Test capture of an installed runtime's exact source package
+        shell: C:\msys64\usr\bin\bash.exe -l {0}
+        run: |
+          mkdir -p capture-fixture/bin
+          cp /ucrt64/bin/libquadmath-0.dll capture-fixture/bin/
+          python .github/scripts/capture_msys_sources.py capture-fixture runtime-sources-test
       - name: Validate source run ID
         shell: pwsh
         env:
