@@ -1148,10 +1148,9 @@ jobs:
           pacman -Sy --noconfirm
           pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-libquadmath
       - name: Prepare installed runtime fixture
-        shell: C:\msys64\usr\bin\bash.exe -l {0}
         run: |
-          mkdir -p capture-fixture/bin
-          cp /ucrt64/bin/libquadmath-0.dll capture-fixture/bin/
+          New-Item -ItemType Directory -Force capture-fixture/bin
+          Copy-Item C:\msys64\ucrt64\bin\libquadmath-0.dll capture-fixture/bin/
       - name: Test capture of an installed runtime's exact source package
         run: python .github/scripts/capture_msys_sources.py capture-fixture runtime-sources-test
       - name: Validate source run ID
