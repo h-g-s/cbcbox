@@ -19,6 +19,7 @@ _build_spec = importlib.util.spec_from_file_location(
 _build_helpers = importlib.util.module_from_spec(_build_spec)
 _build_spec.loader.exec_module(_build_helpers)
 clone_tagged_source = _build_helpers.clone_tagged_source
+apply_source_patches = _build_helpers.apply_source_patches
 clone_pinned_source = _build_helpers.clone_pinned_source
 verify_source_manifest = _build_helpers.verify_source_manifest
 record_runtime_origin = _build_helpers.record_runtime_origin
@@ -56,6 +57,10 @@ NPROC    = str(max(1, multiprocessing.cpu_count()))
 
 SUITESPARSE_TAG = "v7.12.2"
 OPENBLAS_TAG    = "v0.3.34"
+# Upstream fixes applied on top of the locked OpenBLAS revision, in order.
+OPENBLAS_PATCHES = [
+    os.path.join(THIS_DIR, "patches", "openblas", "0001-limit-amd-gemm-blocking-override.patch"),
+]
 
 # Clone the COIN-OR branch, then check out its locked revision.
 COIN_OR_BRANCH  = "master"
@@ -166,10 +171,11 @@ def build_openblas(dest_dir, *, dynamic_arch=False, target=None, extra_cflags=""
                    dynamic_list=None):
     url = "https://github.com/xianyi/OpenBLAS.git"
     src = os.path.join(THIS_DIR, f"OpenBLAS-{OPENBLAS_TAG}")
-    revision = clone_tagged_source(url, OPENBLAS_TAG, src)
+    revision = clone_tagged_source(url, OPENBLAS_TAG, src, allow_changes=True)
     if revision != SOURCE_LOCK["OpenBLAS"]:
         raise RuntimeError(f"{OPENBLAS_TAG} does not match the locked OpenBLAS revision")
-    _SOURCE_REVISIONS["OpenBLAS"] = {"url": url, "revision": revision}
+    patches = apply_source_patches(src, OPENBLAS_PATCHES)
+    _SOURCE_REVISIONS["OpenBLAS"] = {"url": url, "revision": revision, "patches": patches}
     print(f">>> OpenBLAS source revision: {revision}", flush=True)
     # OpenBLAS builds in-tree; always clean before each build so that a
     # second (AVX2) pass doesn't inherit object files from the first.
@@ -199,6 +205,13 @@ def build_openblas(dest_dir, *, dynamic_arch=False, target=None, extra_cflags=""
         # runner happens to land on, not on any code change.
         make_vars.append("DYNAMIC_ARCH=1")
         make_vars.append("NO_AVX512=1")
+        # On Linux ARM64, OpenBLAS otherwise compiles its common (non-kernel)
+        # code for the build host's CPU (e.g. -march=armv8.5-a+sve on CI),
+        # which crashes with SIGILL on older cores such as Neoverse N1 or
+        # Raspberry Pi. TARGET=ARMV8 sets an ARMv8.0 baseline for that code;
+        # per-core kernels are still selected at runtime.
+        if platform.system() == "Linux" and platform.machine().lower() in ("aarch64", "arm64"):
+            make_vars.append("TARGET=ARMV8")
         # Limit the set of compiled kernels to modern CPUs; pre-2010
         # architectures (BARCELONA, CORE2, …) are dropped.  CPUs not in the
         # list fall back to the generic kernel — correctness is unaffected.
@@ -943,7 +956,9 @@ def _bundle_dist(dist_dir):
         manifest = os.path.join(dist_dir, "share", "doc", "cbcbox", "sources.json")
         if not os.path.isfile(manifest):
             raise RuntimeError(f"Missing source manifest for prebuilt distribution: {dist_dir}")
-        verify_source_manifest(manifest, SOURCE_LOCK)
+        verify_source_manifest(manifest, SOURCE_LOCK, {
+            "OpenBLAS": _build_helpers.source_patch_records(OPENBLAS_PATCHES),
+        })
     lib_dir    = os.path.join(dist_dir, "lib")
     bundle_dir = os.path.join(dist_dir, "bin") if platform.system() == "Windows" else lib_dir
 

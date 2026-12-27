@@ -46,8 +46,54 @@ def clone_source(url, branch, dest):
             return
 
 
-def clone_tagged_source(url, tag, dest):
-    """Clone or reuse a tag-specific checkout without modifying an existing tree."""
+def _git_tree(repo, *steps):
+    """Write a tree from HEAD after running *steps* against a temporary index."""
+    with tempfile.TemporaryDirectory(prefix=".cbc-index-") as work:
+        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(work, "index"))
+        subprocess.run(["git", "-C", repo, "read-tree", "HEAD"], check=True, env=env)
+        for step in steps:
+            subprocess.run(["git", "-C", repo, *step], check=True, env=env)
+        return subprocess.check_output(
+            ["git", "-C", repo, "write-tree"], text=True, env=env
+        ).strip()
+
+
+def apply_source_patches(repo, patches):
+    """Patch a clean checkout, or verify that a reused one has exactly these patches.
+
+    Returns name/SHA-256 records for the applied patch files.
+    """
+    patches = [os.path.abspath(p) for p in patches]
+    expected = _git_tree(repo, ["apply", "--cached", *patches])
+    worktree = ["add", "--update", "--", "."]
+    actual = _git_tree(repo, worktree)
+    if actual != expected:
+        if actual != _git_tree(repo):
+            raise RuntimeError(f"{repo} has unexpected local changes; refusing to patch it")
+        # Patch the index, then check out the result so Git applies the
+        # checkout's line-ending conversion (e.g. core.autocrlf on Windows).
+        subprocess.run(["git", "-C", repo, "apply", "--cached", *patches], check=True)
+        subprocess.run(["git", "-C", repo, "checkout", "--", "."], check=True)
+        if _git_tree(repo, worktree) != expected:
+            raise RuntimeError(f"{repo} does not match its expected patched source")
+    return source_patch_records(patches)
+
+
+def source_patch_records(patches):
+    """Return name/SHA-256 records identifying *patches*."""
+    records = []
+    for patch in patches:
+        with open(patch, "rb") as file:
+            digest = hashlib.sha256(file.read()).hexdigest()
+        records.append({"name": os.path.basename(patch), "sha256": digest})
+    return records
+
+
+def clone_tagged_source(url, tag, dest, *, allow_changes=False):
+    """Clone or reuse a tag-specific checkout without modifying an existing tree.
+
+    With *allow_changes*, local edits are left for the caller to verify.
+    """
     if not os.path.lexists(dest):
         clone_source(url, tag, dest)
     head = subprocess.check_output(
@@ -63,7 +109,7 @@ def clone_tagged_source(url, tag, dest):
         ["git", "-C", dest, "status", "--porcelain", "--untracked-files=no"],
         text=True,
     )
-    if changes:
+    if changes and not allow_changes:
         raise RuntimeError(f"{dest} has modified tracked files; refusing to build it as {tag}")
     return head
 
@@ -98,9 +144,13 @@ def clone_pinned_source(url, branch, revision, dest):
     return head
 
 
-def verify_source_manifest(path, locked):
+def verify_source_manifest(path, locked, patches=None):
+    """Check recorded revisions and, for names in *patches*, the applied patch records."""
     with open(path, encoding="utf-8") as file:
         manifest = json.load(file)
     for name, revision in locked.items():
         if manifest.get(name, {}).get("revision") != revision:
             raise RuntimeError(f"{path}: {name} does not match the source lock")
+    for name, records in (patches or {}).items():
+        if manifest.get(name, {}).get("patches", []) != records:
+            raise RuntimeError(f"{path}: {name} patches do not match this build")

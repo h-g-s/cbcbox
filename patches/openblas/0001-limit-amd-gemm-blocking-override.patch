@@ -1,0 +1,37 @@
+Limit AMD Zen 4/5 GEMM blocking overrides to AVX-512 core tables.
+
+Backport of upstream OpenMathLib/OpenBLAS#6027 (merged as
+e5a25b7afa4f9d40916039ba34b753c6b70039a0) to OpenBLAS v0.3.34 (regenerated for its line offsets and context).
+Without it, DYNAMIC_ARCH builds that fall back to the Haswell kernel on
+Zen 4/5 CPUs can overflow the DGEMM kernel stack (OpenMathLib/OpenBLAS#6026).
+
+diff --git a/kernel/setparam-ref.c b/kernel/setparam-ref.c
+index 107f1f4..0783560 100644
+--- a/kernel/setparam-ref.c
++++ b/kernel/setparam-ref.c
+@@ -40,6 +40,7 @@
+ #include <stdio.h>
+ #include <string.h>
+ #include "common.h"
++extern char* gotoblas_corename(void);
+ 
+ #ifdef BUILD_KERNEL
+ #include "kernelTS.h"
+@@ -2093,7 +2094,8 @@ static void init_parameter(void) {
+     cpuid(0, &eax, &ebx, &ecx, &edx);
+ 
+     if ((ebx == 0x68747541) && (l3_kb > 0) && (l3_kb % 32768 == 0) && (l2_kb == 1024)) { //Auth AMD
+-        
++      if (strcmp(gotoblas_corename(), "cooperlake") == 0 || strcmp(gotoblas_corename(), "skylakex") == 0 || strcmp(gotoblas_corename(), "sapphirerapids") == 0) {
++
+         cpuid(7, &cpuid7_eax, &cpuid7_ebx, &cpuid7_ecx, &cpuid7_edx);
+         
+         if (cpuid7_ebx & (1 << 16)) { // avx512 - Zen 4, 5
+@@ -2115,6 +2117,7 @@ static void init_parameter(void) {
+ #endif
+         }
+     }
++  }
+ }
+ 
+ #if BUILD_SINGLE == 1

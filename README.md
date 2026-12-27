@@ -212,7 +212,14 @@ in the following order:
 | **Osi** | locked commit | Open Solver Interface |
 | **CoinUtils** | locked commit | Utility library (shared by all COIN-OR packages) |
 | **[AMD](https://github.com/DrTimothyAldenDavis/SuiteSparse)** (SuiteSparse v7.12.2) | v7.12.2 | Sparse matrix fill-reducing ordering |
-| **[OpenBLAS](https://github.com/OpenMathLib/OpenBLAS)** | v0.3.34 | Optimised BLAS/LAPACK for LP basis factorisation |
+| **[OpenBLAS](https://github.com/OpenMathLib/OpenBLAS)** | v0.3.34 + [patches](patches/openblas/) | Optimised BLAS/LAPACK for LP basis factorisation |
+
+OpenBLAS v0.3.34 is built with a backport of upstream
+[OpenMathLib/OpenBLAS#6027](https://github.com/OpenMathLib/OpenBLAS/pull/6027), which fixes
+DGEMM crashes on AMD Zen 4/5 CPUs (OpenMathLib/OpenBLAS#6026). Applied patches are
+recorded in each build's `sources.json`. On Linux ARM64, OpenBLAS is built with
+`DYNAMIC_ARCH=1 TARGET=ARMV8`, so its common code targets ARMv8.0 (e.g. Raspberry Pi 3/4/5
+with a 64-bit OS, Neoverse N1) while optimised kernels are still selected at runtime.
 
 On x86_64 Linux, macOS, and Windows the entire stack is compiled **twice**: once for the
 `generic` variant (OpenBLAS `DYNAMIC_ARCH=1` with a broad set of x86_64 targets for

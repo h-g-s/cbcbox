@@ -70,6 +70,15 @@ def capture(root, dist, output, commit):
         repo = openblas[0] if name == "OpenBLAS" else root / name
         records[name] = archive_component(repo, name, revision, output)
         records[name]["url"] = sources[name]["url"]
+        patches = sources[name].get("patches", [])
+        for patch in patches:
+            committed = subprocess.check_output(
+                ["git", "-C", str(root), "show",
+                 f"{commit}:patches/{name.lower()}/{patch['name']}"]
+            )
+            if hashlib.sha256(committed).hexdigest() != patch["sha256"]:
+                raise ValueError(f"{name} patch {patch['name']} does not match the project revision")
+        records[name]["patches"] = patches
     (output / "manifest.json").write_text(
         json.dumps(records, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )

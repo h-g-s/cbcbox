@@ -57,17 +57,30 @@ def test_captures_project_and_locked_dependencies(tmp_path):
         (repo / "source.txt").write_text(name)
         lock[name] = commit(repo, "source.txt")
     (root / "source-lock.json").write_text(json.dumps(lock))
+    patch = root / "patches/openblas/fix.patch"
+    patch.parent.mkdir(parents=True)
+    patch.write_text("fix\n")
+    subprocess.run(["git", "-C", str(root), "add", "patches"], check=True)
     project_revision = commit(root, "source-lock.json")
+    patches = [{"name": "fix.patch", "sha256": capture.sha256(patch)}]
     dist = root / "dist"
     manifest = dist / "share/doc/cbcbox/sources.json"
     manifest.parent.mkdir(parents=True)
-    manifest.write_text(json.dumps({
+    sources = {
         name: {"revision": revision, "url": "https://example.invalid/repo"}
         for name, revision in lock.items()
-    }))
+    }
+    sources["OpenBLAS"]["patches"] = patches
+    manifest.write_text(json.dumps(sources))
     output = root / "evidence"
     capture.capture(root, dist, output, project_revision)
     result = json.loads((output / "manifest.json").read_text())
     assert set(result) == {"cbcbox", "Cbc", "OpenBLAS"}
     assert result["Cbc"]["revision"] == lock["Cbc"]
+    assert result["OpenBLAS"]["patches"] == patches
     assert all((output / item["archive"]).is_file() for item in result.values())
+
+    sources["OpenBLAS"]["patches"] = [{"name": "fix.patch", "sha256": "0" * 64}]
+    manifest.write_text(json.dumps(sources))
+    with pytest.raises(ValueError, match="patch fix.patch"):
+        capture.capture(root, dist, root / "evidence-bad", project_revision)
