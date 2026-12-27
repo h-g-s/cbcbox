@@ -59,7 +59,7 @@ def test_captures_project_and_locked_dependencies(tmp_path):
     (root / "source-lock.json").write_text(json.dumps(lock))
     patch = root / "patches/openblas/fix.patch"
     patch.parent.mkdir(parents=True)
-    patch.write_text("fix\n")
+    patch.write_bytes(b"fix\n")
     subprocess.run(["git", "-C", str(root), "add", "patches"], check=True)
     project_revision = commit(root, "source-lock.json")
     patches = [{"name": "fix.patch", "sha256": capture.sha256(patch)}]

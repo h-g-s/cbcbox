@@ -166,13 +166,13 @@ def test_source_patches_apply_once_and_reject_unexpected_changes(tmp_path):
     repo.mkdir()
     git = ["git", "-C", str(repo)]
     subprocess.run([*git, "init", "-q"], check=True)
-    (repo / "source.c").write_text("one\n")
+    (repo / "source.c").write_bytes(b"one\n")
     subprocess.run([*git, "add", "source.c"], check=True)
     subprocess.run([*git, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
                     "commit", "-qm", "base"], check=True)
-    (repo / "source.c").write_text("two\n")
+    (repo / "source.c").write_bytes(b"two\n")
     patch = tmp_path / "fix.patch"
-    patch.write_text("Description.\n\n" + subprocess.check_output([*git, "diff"], text=True))
+    patch.write_bytes(b"Description.\n\n" + subprocess.check_output([*git, "diff"]))
     subprocess.run([*git, "checkout", "-q", "--", "source.c"], check=True)
 
     records = build.apply_source_patches(repo, [patch])
@@ -182,7 +182,7 @@ def test_source_patches_apply_once_and_reject_unexpected_changes(tmp_path):
     assert build.apply_source_patches(repo, [patch]) == records
     assert (repo / "source.c").read_text() == "two\n"
 
-    (repo / "source.c").write_text("local work\n")
+    (repo / "source.c").write_bytes(b"local work\n")
     with pytest.raises(RuntimeError, match="refusing"):
         build.apply_source_patches(repo, [patch])
     assert (repo / "source.c").read_text() == "local work\n"
