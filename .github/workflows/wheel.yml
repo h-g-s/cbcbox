@@ -1464,6 +1464,20 @@ jobs:
         env:
           PLATFORM: ${{ matrix.platform }}
         run: python .github/scripts/package_standalone.py wheelhouse standalone "$PLATFORM"
+      - name: Recheck known single-thread macOS regression
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          tar -xzf "standalone/cbcbox-${PLATFORM}.tar.gz" -C "$RUNNER_TEMP"
+          root="$RUNNER_TEMP/cbcbox-${PLATFORM}"
+          variants=(generic)
+          if [ "$PLATFORM" = macos-x86_64 ]; then variants+=(haswell); fi
+          for variant in "${variants[@]}"; do
+            echo "Testing $variant"
+            "$root/$variant/bin/cbc" tests/neos-827175.mps.gz \
+              -seconds=2000 -timem elapsed -solve -quit | tee "neos-${variant}.log"
+          done
       - run: python -m pip install pytest
       - uses: ./.github/actions/test-macos-installer
         with:
