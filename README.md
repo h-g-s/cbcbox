@@ -120,6 +120,8 @@ pip install cbcbox
 For Python-free downloads, see [standalone packages](docs/standalone.md) for
 CI snapshots, versioned release downloads, and how to switch between the
 generic and Haswell builds.
+Platform-specific download links and installation instructions are also
+available on the [CBC Box website](https://h-g-s.github.io/cbcbox/).
 
 ## Usage
 
