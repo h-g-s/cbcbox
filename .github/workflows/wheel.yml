@@ -12,6 +12,11 @@ on:
           - pypi
           - none
         default: none
+      publish_run_id:
+        description: 'Publish already-tested release wheels from this run ID (PyPI only; no rebuild)'
+        required: false
+        type: string
+        default: ''
       windows_only:
         description: >-
           Run only the Windows jobs (compile, wheel, standalone installer and
@@ -66,6 +71,10 @@ jobs:
 
   invalid-build-scope:
     if: >-
+      (inputs.publish_run_id && (inputs.publish != 'pypi' || inputs.windows_only ||
+       inputs.macos_intel_only || inputs.windows_installer_run_id ||
+       inputs.linux_installer_run_id || inputs.macos_installer_run_id ||
+       inputs.crash_repro || inputs.draft_release || inputs.test_scope != 'full')) ||
       (inputs.windows_only && inputs.macos_intel_only) ||
       (inputs.windows_installer_run_id && (inputs.macos_intel_only || inputs.crash_repro ||
        inputs.linux_installer_run_id || inputs.macos_installer_run_id || inputs.draft_release ||
@@ -85,7 +94,7 @@ jobs:
 
   compile-linux-arm64-generic:
     name: Compile Linux ARM64 generic
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
@@ -128,7 +137,7 @@ jobs:
 
   compile-linux-arm64-debug:
     name: Compile Linux ARM64 debug+ASan
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
@@ -233,7 +242,7 @@ jobs:
 
   compile-macos-arm64-generic:
     name: Compile macOS ARM64 generic
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -269,7 +278,7 @@ jobs:
 
   compile-macos-arm64-debug:
     name: Compile macOS ARM64 debug+ASan
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -366,7 +375,7 @@ jobs:
 
   compile-linux-x64-generic:
     name: Compile Linux x86_64 generic
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -418,7 +427,7 @@ jobs:
 
   compile-linux-x64-avx2:
     name: Compile Linux x86_64 AVX2
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -461,7 +470,7 @@ jobs:
 
   compile-linux-x64-debug:
     name: Compile Linux x86_64 debug+ASan+AVX2
-    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -571,7 +580,7 @@ jobs:
 
   compile-macos-intel-generic:
     name: Compile macOS Intel generic
-    if: github.event.inputs.windows_only != 'true' && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -607,7 +616,7 @@ jobs:
 
   compile-macos-intel-avx2:
     name: Compile macOS Intel AVX2
-    if: github.event.inputs.windows_only != 'true' && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -643,7 +652,7 @@ jobs:
 
   compile-macos-intel-debug:
     name: Compile macOS Intel debug+ASan+AVX2
-    if: github.event.inputs.windows_only != 'true' && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
+    if: github.event.inputs.windows_only != 'true' && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -741,7 +750,7 @@ jobs:
 
   compile-windows-generic:
     name: Compile Windows generic
-    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id }}
+    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -779,7 +788,7 @@ jobs:
 
   compile-windows-avx2:
     name: Compile Windows AVX2
-    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id }}
+    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -817,7 +826,7 @@ jobs:
 
   compile-windows-debug:
     name: Compile Windows debug+AVX2
-    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id }}
+    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -861,7 +870,7 @@ jobs:
 
   compile-windows-release-symbols:
     name: Compile Windows release+symbols (exact release flags, -g added)
-    if: github.event.inputs.crash_repro == 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
+    if: github.event.inputs.crash_repro == 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -1073,7 +1082,7 @@ jobs:
 
   test-windows-packaging:
     name: Test Windows packaging helpers
-    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id }}
+    if: ${{ !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -1092,6 +1101,7 @@ jobs:
           tests/test_package_macos.py
           tests/test_package_release_evidence.py
           tests/test_package_windows.py
+          tests/test_prepare_pypi_wheels.py
           tests/test_runtime_provenance.py
           tests/test_standalone_notices.py
 
@@ -1523,7 +1533,7 @@ jobs:
 
   combine_reports:
     name: Combine performance reports
-    if: always() && github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id
+    if: always() && github.event.inputs.windows_only != 'true' && !inputs.macos_intel_only && !inputs.windows_installer_run_id && !inputs.linux_installer_run_id && !inputs.macos_installer_run_id && !inputs.publish_run_id
     needs:
       - package-linux-arm64
       - package-macos-arm64
@@ -1590,9 +1600,11 @@ jobs:
       url: https://test.pypi.org/p/cbcbox
 
     permissions:
+      contents: read
       id-token: write
 
     steps:
+    - uses: actions/checkout@v4
     - name: Download all the dists
       uses: actions/download-artifact@v4
       with:
@@ -1601,6 +1613,8 @@ jobs:
         path: dist/
     - name: List all the dists
       run: ls -l dist/
+    - name: Prepare wheels within the upload size limit
+      run: python .github/scripts/prepare_pypi_wheels.py dist/
     - name: Publish distribution to TestPyPI
       uses: pypa/gh-action-pypi-publish@release/v1
       with:
@@ -1622,9 +1636,11 @@ jobs:
       url: https://pypi.org/project/cbcbox
 
     permissions:
+      contents: read
       id-token: write
 
     steps:
+    - uses: actions/checkout@v4
     - name: Download all the dists
       uses: actions/download-artifact@v4
       with:
@@ -1633,7 +1649,83 @@ jobs:
         path: dist/
     - name: List all the dists
       run: ls -l dist/
+    - name: Prepare wheels within the upload size limit
+      run: python .github/scripts/prepare_pypi_wheels.py dist/
     - name: Publish distribution to PyPI
       uses: pypa/gh-action-pypi-publish@release/v1
       with:
         repository-url: https://upload.pypi.org/legacy/
+        skip-existing: true
+
+  publish-existing-wheels:
+    name: Publish tested release wheels to PyPI
+    if: >-
+      inputs.publish_run_id && inputs.publish == 'pypi' && !inputs.windows_only &&
+      !inputs.macos_intel_only && !inputs.windows_installer_run_id &&
+      !inputs.linux_installer_run_id && !inputs.macos_installer_run_id &&
+      !inputs.crash_repro && !inputs.draft_release && inputs.test_scope == 'full'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/cbcbox
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify source run and all five tested wheel jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.publish_run_id }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import tomllib
+
+          def gh(*args):
+              return json.loads(subprocess.check_output(["gh", *args], text=True))
+
+          source_run = os.environ["SOURCE_RUN"]
+          if not source_run.isdecimal():
+              raise ValueError("Source run ID must be numeric")
+          run = gh("api", f"repos/{os.environ['GH_REPO']}/actions/runs/{source_run}")
+          with open("pyproject.toml", "rb") as file:
+              version = tomllib.load(file)["project"]["version"]
+          tag = f"v{version}"
+          if (run["status"] != "completed" or run["event"] != "workflow_dispatch"
+                  or run["head_branch"] != tag or run["path"] != ".github/workflows/wheel.yml"):
+              raise ValueError("Source must be a completed release-tag build of wheel.yml")
+          subprocess.run(["git", "fetch", "--depth=1", "origin", f"refs/tags/{tag}"], check=True)
+          revision = subprocess.check_output(
+              ["git", "rev-parse", "FETCH_HEAD^{commit}"], text=True
+          ).strip()
+          if run["head_sha"] != revision:
+              raise ValueError("Source build does not match the release tag")
+          jobs = gh("run", "view", source_run, "--json", "jobs")["jobs"]
+          required = {
+              "Package Linux ARM64 wheel", "Package Linux x86_64 wheel",
+              "Package macOS ARM64 wheel", "Package macOS Intel wheel",
+              "Package Windows wheel",
+          }
+          print("Completed source jobs:", [(j["name"], j["conclusion"]) for j in jobs])
+          successful = {j["name"] for j in jobs if j["conclusion"] == "success"}
+          if not required <= successful:
+              raise ValueError(f"Missing successful wheel tests: {required - successful}")
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.publish_run_id }}
+          pattern: cibw-wheels-*
+          merge-multiple: true
+          path: dist/
+      - name: Prepare wheels within the upload size limit
+        run: python .github/scripts/prepare_pypi_wheels.py dist/
+      - name: Publish missing distributions to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
