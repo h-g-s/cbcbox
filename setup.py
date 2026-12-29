@@ -803,9 +803,7 @@ _cbc_exe = "cbc.exe" if platform.system() == "Windows" else "cbc"
 
 # CBCBOX_BUILD_VARIANT controls which variants are compiled (used by CI to run
 # builds in parallel jobs):
-#   unset / "all"  — build generic, AVX2 (x86_64), and debug:
-#                      x86_64:     generic + avx2 + debug_avx2
-#                      other arch: generic + debug
+#   unset / "all"  — build generic and AVX2 (x86_64); debug builds are separate
 #   "generic"      — build only the generic variant (no debug)
 #   "avx2"         — build only the AVX2 variant (x86_64 only, no debug)
 #   "debug"        — build only the non-AVX2 debug variant (all platforms)
@@ -834,12 +832,8 @@ _build_variant    = os.environ.get("CBCBOX_BUILD_VARIANT", "")
 _build_release_symbols = _build_variant == "release_symbols"
 _build_generic    = _build_variant not in ("avx2", "debug", "debug_avx2", "release_symbols")
 _build_avx2       = _is_x86_64() and _build_variant not in ("generic", "debug", "debug_avx2", "release_symbols")
-# Debug (non-AVX2): built by default on non-x86_64; on x86_64 only when
-# explicitly requested so we avoid a redundant generic-debug wheel alongside
-# the haswell-debug one.
-_build_debug      = _build_variant == "debug" or (_build_variant == "" and not _is_x86_64())
-# Debug+AVX2: built by default on x86_64 (the only debug variant for that arch).
-_build_debug_avx2 = _is_x86_64() and (_build_variant == "debug_avx2" or _build_variant == "")
+_build_debug      = _build_variant == "debug"
+_build_debug_avx2 = _is_x86_64() and _build_variant == "debug_avx2"
 
 if _build_variant == "debug_avx2" and not _is_x86_64():
     print(
@@ -1151,31 +1145,8 @@ Built with:
     os.makedirs(_pkg_dir)
 
     try:
-        dist_name = "cbc_dist"
-        shutil.copytree(DIST_DIR, os.path.join(_pkg_dir, dist_name), dirs_exist_ok=True)
-
-        package_data_patterns = [f"{dist_name}/**"]
-
-        # Include the AVX2-optimised build when present (x86_64 Linux/macOS/Windows).
-        dist_name_avx2 = "cbc_dist_avx2"
-        if os.path.isdir(DIST_DIR_AVX2):
-            shutil.copytree(DIST_DIR_AVX2, os.path.join(_pkg_dir, dist_name_avx2),
-                            dirs_exist_ok=True)
-            package_data_patterns.append(f"{dist_name_avx2}/**")
-
-        # Include the debug build when present (non-x86_64: generic debug;
-        # x86_64: debug+AVX2 only, shipped as cbc_dist_debug_avx2).
-        dist_name_debug = "cbc_dist_debug"
-        if os.path.isdir(DIST_DIR_DEBUG):
-            shutil.copytree(DIST_DIR_DEBUG, os.path.join(_pkg_dir, dist_name_debug),
-                            dirs_exist_ok=True)
-            package_data_patterns.append(f"{dist_name_debug}/**")
-
-        dist_name_debug_avx2 = "cbc_dist_debug_avx2"
-        if os.path.isdir(DIST_DIR_DEBUG_AVX2):
-            shutil.copytree(DIST_DIR_DEBUG_AVX2, os.path.join(_pkg_dir, dist_name_debug_avx2),
-                            dirs_exist_ok=True)
-            package_data_patterns.append(f"{dist_name_debug_avx2}/**")
+        variants = _build_helpers.stage_release_payload(THIS_DIR, _pkg_dir, platform.system())
+        package_data_patterns = [f"{variant}/**" for variant in variants]
 
         for fname in ["__init__.py", "__main__.py"]:
             shutil.copy2(os.path.join(THIS_DIR, "src", fname), os.path.join(_pkg_dir, fname))

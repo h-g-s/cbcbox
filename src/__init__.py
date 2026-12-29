@@ -80,7 +80,9 @@ def cbc_dist_dir() -> str:
         else:
             raise RuntimeError(
                 "CBCBOX_BUILD=debug requested but no debug build is present "
-                "in this installation."
+                "in this installation. Debug builds are separate downloads "
+                "on GitHub Releases; extract the archive and run its bin/cbc "
+                "(bin/cbc.exe on Windows) directly."
             )
     elif override == "generic":
         chosen = base_dir

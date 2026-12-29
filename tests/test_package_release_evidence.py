@@ -100,7 +100,10 @@ def test_homebrew_bottle_must_identify_the_retained_recipe(tmp_path):
 
 def test_packages_checked_evidence_and_binary_checksums(tmp_path, monkeypatch):
     monkeypatch.setattr(package, "ARTIFACTS", ("project-sources", "runtime-sources-linux-test"))
-    monkeypatch.setattr(package, "BINARIES", ("cbcbox-linux-x86_64.tar.gz",))
+    monkeypatch.setattr(
+        package, "BINARIES",
+        ("cbcbox-linux-x86_64.tar.gz", "cbcbox-debug-linux-x86_64.tar.gz"),
+    )
     source = tmp_path / "sources"
     project = source / "project-sources"
     linux = source / "runtime-sources-linux-test"
@@ -117,7 +120,8 @@ def test_packages_checked_evidence_and_binary_checksums(tmp_path, monkeypatch):
     }]))
     standalone = tmp_path / "standalone"
     standalone.mkdir()
-    for name in ("cbcbox-linux-x86_64.tar.gz", "cbcbox-1-setup-windows-x86_64.exe",
+    for name in ("cbcbox-linux-x86_64.tar.gz", "cbcbox-debug-linux-x86_64.tar.gz",
+                 "cbcbox-1-setup-windows-x86_64.exe",
                  "a.deb", "b.deb", "a.rpm", "b.rpm"):
         (standalone / name).write_bytes(b"binary")
     output = tmp_path / "release"
@@ -126,3 +130,4 @@ def test_packages_checked_evidence_and_binary_checksums(tmp_path, monkeypatch):
         assert archive.extractfile("project-sources/project.tar.gz").read() == b"project"
     sums = (output / "SHA256SUMS").read_text()
     assert f'{sha(b"binary")}  cbcbox-linux-x86_64.tar.gz\n' in sums
+    assert f'{sha(b"binary")}  cbcbox-debug-linux-x86_64.tar.gz\n' in sums

@@ -4,9 +4,79 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import time
+from pathlib import Path
+
+
+def stage_release_payload(source_root, staging_root, system):
+    """Stage only release variants, even when debug build trees are present."""
+    source_root = Path(source_root)
+    staging_root = Path(staging_root)
+    variants = ["cbc_dist"]
+    if (source_root / "cbc_dist_avx2").is_dir():
+        variants.append("cbc_dist_avx2")
+    for variant in variants:
+        target = staging_root / variant
+        shutil.copytree(source_root / variant, target, dirs_exist_ok=True)
+        if system == "Linux":
+            prune_linux_wheel_payload(target)
+    return variants
+
+
+def prune_linux_wheel_payload(dist_dir):
+    """Keep runtime/linker names, but omit redundant aliases and Osi test libraries."""
+    root = Path(dist_dir)
+    libraries = root / "lib"
+    records = {}
+    needed = set()
+    for directory in (root / "bin", libraries):
+        if not directory.is_dir():
+            continue
+        for path in sorted(directory.rglob("*")):
+            if not path.is_file():
+                continue
+            with path.open("rb") as file:
+                if file.read(4) != b"\x7fELF":
+                    continue
+            dynamic = subprocess.check_output(
+                ["readelf", "--wide", "--dynamic", str(path)],
+                text=True, env=dict(os.environ, LC_ALL="C"),
+            )
+            needed.update(re.findall(r"\(NEEDED\).*?\[(.*?)\]", dynamic))
+            sonames = re.findall(r"\(SONAME\).*?\[(.*?)\]", dynamic)
+            if path.parent == libraries and sonames:
+                records[path] = sonames[0]
+
+    remove = set()
+    for path, soname in records.items():
+        match = re.fullmatch(r"(.+\.so)(?:\.\d+)*", soname)
+        if not match or path.name in (soname, match[1]) or path.name in needed:
+            continue
+        canonical = libraries / soname
+        if (canonical in records and records[canonical] == soname
+                and path.read_bytes() == canonical.read_bytes()):
+            remove.add(path)
+
+    test_libraries = [
+        path for path in libraries.glob("libOsiCommonTest.so*") if path.is_file()
+    ]
+    if test_libraries and not any(
+        path.name in needed or records.get(path) in needed for path in test_libraries
+    ):
+        remove.update(test_libraries)
+        metadata = libraries / "pkgconfig" / "osi-unittests.pc"
+        if metadata.is_file():
+            remove.add(metadata)
+
+    removed = sorted(str(path.relative_to(root)) for path in remove)
+    for relative in removed:
+        (root / relative).unlink()
+    if removed:
+        print(f"[cbcbox] pruned wheel payload {root.name}: {', '.join(removed)}")
+    return removed
 
 
 def record_runtime_origin(origins, name, source):
