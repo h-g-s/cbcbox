@@ -51,17 +51,18 @@ def pytest_configure(config):
 
 def _find_mip_debug_cuts_binary():
     """Locate Cbc/test/mip-debug-cuts, built (see scripts/build_mip_debug_cuts.sh)
-    into cbc_dist_debug(_avx2)/bin/ alongside the debug CBC binary during the
-    CI "Compile ... debug" jobs. Returns None if no debug build/tool shipped
-    with this installation (e.g. local `pip install -e .` without a debug
-    variant, or CBCBOX_BUILD_VARIANT limited the build to non-debug variants).
+    into cbc_dist_debug(_avx2)/bin/ during CI's debug compile jobs. Debug
+    builds are separate downloads, so also check the source checkout used
+    by CI rather than requiring the tool inside the installed wheel.
     """
     pkg_dir = os.path.abspath(os.path.dirname(cbcbox.__file__))
     exe_name = "mip-debug-cuts.exe" if os.name == "nt" else "mip-debug-cuts"
-    for subdir in ("cbc_dist_debug", "cbc_dist_debug_avx2"):
-        candidate = os.path.join(pkg_dir, subdir, "bin", exe_name)
-        if os.path.isfile(candidate):
-            return candidate
+    checkout_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for root in (pkg_dir, checkout_dir):
+        for subdir in ("cbc_dist_debug", "cbc_dist_debug_avx2"):
+            candidate = os.path.join(root, subdir, "bin", exe_name)
+            if os.path.isfile(candidate):
+                return candidate
     return None
 
 

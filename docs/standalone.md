@@ -23,6 +23,11 @@ The macOS artifacts also contain `.pkg` installers for Intel and Apple Silicon.
 Development packages use a prerelease version derived from the workflow run;
 packages built from a matching version tag use the release version.
 
+Debug solver stacks are packaged as [separate downloads](debug.md), not
+included in new wheels or normal installers. Full builds provide one
+`debug-<platform>` artifact per target, and new releases attach the matching
+archives with checksums.
+
 For a macOS Intel wheel-only check, dispatch the build workflow with
 `macos_intel_only=true` and `publish=none`. This skips other platforms and
 standalone packaging. Intel compile jobs use the runner's `gfortran-15`, or

@@ -63,15 +63,18 @@ See also: [Windows AMD64 + macOS x86_64 summary](https://raw.githubusercontent.c
 
 ## Build variants
 
-On **x86_64 Linux, macOS, and Windows**, the wheel ships three complete sets of binaries:
+On **x86_64 Linux, macOS, and Windows**, new wheels ship two complete release
+stacks. Debug builds are available as [separate downloads](docs/debug.md).
 
 | Variant | OpenBLAS kernel | Clp SIMD | Flags | Minimum CPU |
 |---|---|---|---|---|
 | `generic` | `DYNAMIC_ARCH=1` (runtime dispatch, Nehalem–Zen targets) | standard | `-O3` | any x86_64 |
 | `avx2` | `DYNAMIC_ARCH=1` + `DYNAMIC_LIST=HASWELL SKYLAKEX` | `-march=haswell -DCOIN_AVX2=4` | `-O3 -march=haswell` | Haswell (2013+) |
-| `debug` | same as `avx2` on x86_64, `generic` elsewhere | same as `avx2` on x86_64 | `-O1 -g -fno-omit-frame-pointer` | same as `avx2` |
+| `debug` (separate download) | same as `avx2` on x86_64, `generic` elsewhere | same as `avx2` on x86_64 | `-O1 -g -fno-omit-frame-pointer` | same as `avx2` |
 
-**Non-x86_64 platforms** (Linux aarch64, macOS arm64) ship `generic` and `debug` only.
+**Non-x86_64 platforms** (Linux aarch64, macOS arm64) ship `generic` in the
+wheel and a separate debug archive. The already-published 2.938 wheels retain
+their bundled debug builds; this separation applies to subsequent builds.
 
 At import time `cbcbox` automatically selects `avx2` when available **and** the running CPU supports AVX2; otherwise it falls back to `generic`.
 
@@ -84,9 +87,11 @@ CBCBOX_BUILD=generic cbc mymodel.mps -solve -quit
 # Force AVX2-optimised build (raises an error if not available on this platform/CPU)
 CBCBOX_BUILD=avx2 cbc mymodel.mps -solve -quit
 
-# Force debug build (full symbols, no optimisation — useful for bug reports and GDB/LLDB)
-CBCBOX_BUILD=debug cbc mymodel.mps -solve -quit
 ```
+
+For debugging, extract the platform's [debug archive](docs/debug.md) and run
+its executable directly. `CBCBOX_BUILD=debug` remains supported for older
+wheels or developer installations containing a debug tree.
 
 When `CBCBOX_BUILD` is set, a short summary of the selected build is printed to
 stdout on every call — useful for tagging experiment results:
@@ -120,6 +125,12 @@ pip install cbcbox
 For Python-free downloads, see [standalone packages](docs/standalone.md) for
 CI snapshots, versioned release downloads, and how to switch between the
 generic and Haswell builds.
+
+New Linux wheels retain runtime and native-linker library names, but omit
+redundant byte-identical versioned aliases and unused Osi unit-test libraries.
+Generic and Haswell (on x86_64) release builds remain included; debug builds
+are [separate downloads](docs/debug.md).
+
 Platform-specific download links and installation instructions are also
 available on the [CBC Box website](https://h-g-s.github.io/cbcbox/).
 
@@ -764,10 +775,10 @@ Several practical constraints shape the benchmark set:
 
 ## Local debug builds
 
-The released wheels include an optimised build and a **debug build** (see
-[Build variants](#build-variants)).  For most debugging needs, `CBCBOX_BUILD=debug`
-is all you need.  If you want to rebuild with a sanitizer or need exact parity
-with the CI container, use the scripts in `scripts/`.
+New wheels include only optimised release builds. For debugging, use the
+[separate debug downloads](docs/debug.md), or rebuild locally using the
+scripts in `scripts/`. Published 2.938 wheels still support their original
+bundled debug build through `CBCBOX_BUILD=debug`.
 
 | Script | Platform | Environment | Output directory |
 |---|---|---|---|
@@ -825,9 +836,9 @@ lldb cbc_dist_debug/bin/cbc
 
 ### Sanitizer tips
 
-> **Note:** The debug build shipped in the wheel does **not** include a sanitizer.
-> Use the local build scripts above (`--asan` / `--tsan`) on your development
-> machine to enable sanitizer instrumentation.
+> Separate CI debug downloads retain symbols but do not include sanitizers.
+> Use the local scripts with `--asan` or `--tsan` for sanitizer instrumentation;
+> Windows/MinGW debug builds do not support these sanitizers.
 
 | Sanitizer | Flag | What it catches | Runtime env var |
 |---|---|---|---|

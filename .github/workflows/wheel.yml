@@ -1101,7 +1101,9 @@ jobs:
           tests/test_package_macos.py
           tests/test_package_release_evidence.py
           tests/test_package_windows.py
+          tests/test_package_debug.py
           tests/test_prepare_pypi_wheels.py
+          tests/test_prune_wheel_payload.py
           tests/test_runtime_provenance.py
           tests/test_standalone_notices.py
 
@@ -1208,6 +1210,65 @@ jobs:
           if-no-files-found: ignore
 
   # ── Standalone snapshots and releases ────────────────────────────────────────────
+
+  debug-downloads:
+    name: Debug download (${{ matrix.platform }})
+    if: ${{ !inputs.windows_only && !inputs.macos_intel_only && inputs.test_scope == 'full' }}
+    needs:
+      - compile-linux-arm64-debug
+      - compile-linux-x64-debug
+      - compile-macos-arm64-debug
+      - compile-macos-intel-debug
+      - compile-windows-debug
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x86_64
+            runner: ubuntu-latest
+            artifact: cbc-dist-linux-x64-debug
+            archive: cbc_dist_debug_avx2.tar.gz
+            directory: cbc_dist_debug_avx2
+          - platform: linux-aarch64
+            runner: ubuntu-24.04-arm
+            artifact: cbc-dist-linux-arm64-debug
+            archive: cbc_dist_debug.tar.gz
+            directory: cbc_dist_debug
+          - platform: macos-x86_64
+            runner: macos-15-intel
+            artifact: cbc-dist-macos-intel-debug
+            archive: cbc_dist_debug_avx2.tar.gz
+            directory: cbc_dist_debug_avx2
+          - platform: macos-arm64
+            runner: macos-15
+            artifact: cbc-dist-macos-arm64-debug
+            archive: cbc_dist_debug.tar.gz
+            directory: cbc_dist_debug
+          - platform: windows-x86_64
+            runner: windows-latest
+            artifact: cbc-dist-windows-debug
+            archive: cbc_dist_debug_avx2.tar.gz
+            directory: cbc_dist_debug_avx2
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+      - run: tar -xzf "${{ matrix.archive }}"
+        shell: bash
+      - name: Package and smoke-test separate debug download
+        run: >-
+          python .github/scripts/package_debug.py
+          ${{ matrix.directory }} debug-downloads ${{ matrix.platform }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-${{ matrix.platform }}
+          path: debug-downloads/*
+          if-no-files-found: error
 
   standalone:
     name: Standalone package (${{ matrix.platform }})
@@ -1487,7 +1548,7 @@ jobs:
   draft-github-release:
     name: Create draft GitHub Release
     if: inputs.draft_release
-    needs: [standalone, standalone-windows]
+    needs: [standalone, standalone-windows, debug-downloads]
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -1497,6 +1558,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: standalone-*
+          merge-multiple: true
+          path: standalone/
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: debug-*
           merge-multiple: true
           path: standalone/
       - uses: actions/download-artifact@v4
@@ -1527,6 +1593,7 @@ jobs:
             standalone/cbcbox-windows-x86_64.zip standalone/*-setup-windows-x86_64.exe \
             standalone/cbcbox-setup-linux-{x86_64,aarch64}.run \
             standalone/cbcbox-setup-macos-{x86_64,arm64}.pkg standalone/*.deb standalone/*.rpm \
+            standalone/cbcbox-debug-*.tar.gz standalone/cbcbox-debug-*.zip \
             release-evidence/*.tar release-evidence/SHA256SUMS
 
   # ── Combine performance reports ───────────────────────────────────────────────

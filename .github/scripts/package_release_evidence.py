@@ -26,6 +26,9 @@ BINARIES = (
     "cbcbox-windows-x86_64.zip",
     "cbcbox-setup-linux-x86_64.run", "cbcbox-setup-linux-aarch64.run",
     "cbcbox-setup-macos-x86_64.pkg", "cbcbox-setup-macos-arm64.pkg",
+    "cbcbox-debug-linux-x86_64.tar.gz", "cbcbox-debug-linux-aarch64.tar.gz",
+    "cbcbox-debug-macos-x86_64.tar.gz", "cbcbox-debug-macos-arm64.tar.gz",
+    "cbcbox-debug-windows-x86_64.zip",
 )
 
 
