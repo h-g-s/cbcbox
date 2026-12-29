@@ -41,7 +41,7 @@ def make_payload(tmp_path, monkeypatch, needed=()):
 def test_removes_only_redundant_aliases_and_unused_test_payload(tmp_path, monkeypatch):
     lib = make_payload(tmp_path, monkeypatch, needed=("libCbc.so.0", "libopenblas.so.0"))
     removed = build.prune_linux_wheel_payload(tmp_path)
-    assert set(removed) == {
+    assert {Path(path).as_posix() for path in removed} == {
         "lib/libCbc.so.0.0.0", "lib/libopenblas.so.0.0.0",
         "lib/libopenblasp-r0.3.34.so",
         "lib/libOsiCommonTest.so", "lib/libOsiCommonTest.so.0",
