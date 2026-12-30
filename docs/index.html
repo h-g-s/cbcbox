@@ -28,7 +28,7 @@
           <a class="button" href="#standalone">Choose an installer</a>
           <a class="button secondary" href="#python">Install with Python</a>
         </div>
-        <p class="muted">Current standalone release: <a href="https://github.com/h-g-s/cbcbox/releases/tag/v2.938">2.938</a></p>
+        <p class="muted">Current standalone release: <a href="https://github.com/h-g-s/cbcbox/releases/tag/v2.939">2.939</a></p>
       </div>
       <img src="cbcbox.png" alt="" width="220" height="220">
     </section>
@@ -46,7 +46,7 @@
     <section id="standalone">
       <p class="eyebrow">NO PYTHON REQUIRED</p>
       <h2>Standalone installers</h2>
-      <p>Choose your operating system and architecture. These links are for release 2.938.
+      <p>Choose your operating system and architecture. These links are for release 2.939.
         <a href="https://github.com/h-g-s/cbcbox/releases/latest">Check for newer releases</a>.</p>
       <p id="platform-hint" class="hint">Select your platform below. Browser detection may not identify your architecture or distribution.</p>
 
@@ -57,23 +57,23 @@
           <p>Choose your architecture with <code>uname -m</code>: <code>x86_64</code> or <code>aarch64</code>.</p>
           <div class="downloads">
             <div><strong>Debian / Ubuntu</strong><br>
-              <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.938/cbcbox_2.938_amd64.deb">DEB x86-64</a> &middot;
-              <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.938/cbcbox_2.938_arm64.deb">DEB ARM64</a></div>
+              <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.939/cbcbox_2.939_amd64.deb">DEB x86-64</a> &middot;
+              <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.939/cbcbox_2.939_arm64.deb">DEB ARM64</a></div>
             <div><strong>Fedora / RHEL and compatible</strong><br>
-              <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.938/cbcbox-2.938-1.x86_64.rpm">RPM x86-64</a> &middot;
-              <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.938/cbcbox-2.938-1.aarch64.rpm">RPM ARM64</a></div>
+              <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.939/cbcbox-2.939-1.x86_64.rpm">RPM x86-64</a> &middot;
+              <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.939/cbcbox-2.939-1.aarch64.rpm">RPM ARM64</a></div>
             <div><strong>Other Linux distributions</strong><br>
-              <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.938/cbcbox-setup-linux-x86_64.run">Installer x86-64</a> &middot;
-              <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.938/cbcbox-setup-linux-aarch64.run">Installer ARM64</a></div>
+              <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.939/cbcbox-setup-linux-x86_64.run">Installer x86-64</a> &middot;
+              <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.939/cbcbox-setup-linux-aarch64.run">Installer ARM64</a></div>
           </div>
           <p>Install a downloaded DEB with <code>sudo apt install ./filename.deb</code>, or an RPM with <code>sudo dnf install ./filename.rpm</code>.</p>
           <details>
             <summary>Download, verify and run the Linux installer from a terminal</summary>
             <p>Run the command for your architecture in a directory where you want to save the installer. It checks the release SHA-256 before launching the interactive installer.</p>
             <strong>x86-64</strong>
-            <pre><code>curl -fL -o cbcbox-setup-linux-x86_64.run https://github.com/h-g-s/cbcbox/releases/download/v2.938/cbcbox-setup-linux-x86_64.run &amp;&amp; echo '1d513a08773cb23bce6cd73046b661a2a354ed7d87c5879a3e591e159b945000  cbcbox-setup-linux-x86_64.run' | sha256sum -c - &amp;&amp; bash ./cbcbox-setup-linux-x86_64.run</code></pre>
+            <pre><code>curl -fL -o cbcbox-setup-linux-x86_64.run https://github.com/h-g-s/cbcbox/releases/download/v2.939/cbcbox-setup-linux-x86_64.run &amp;&amp; echo '21d624a3db3593a2db08045f776a5912005e7ed925cc9da27c8da70712ee1f37  cbcbox-setup-linux-x86_64.run' | sha256sum -c - &amp;&amp; bash ./cbcbox-setup-linux-x86_64.run</code></pre>
             <strong>ARM64</strong>
-            <pre><code>curl -fL -o cbcbox-setup-linux-aarch64.run https://github.com/h-g-s/cbcbox/releases/download/v2.938/cbcbox-setup-linux-aarch64.run &amp;&amp; echo 'd56cd5126b88577bcec815ce9874d2fb81fc767212980e32d07d8c240b3d7024  cbcbox-setup-linux-aarch64.run' | sha256sum -c - &amp;&amp; bash ./cbcbox-setup-linux-aarch64.run</code></pre>
+            <pre><code>curl -fL -o cbcbox-setup-linux-aarch64.run https://github.com/h-g-s/cbcbox/releases/download/v2.939/cbcbox-setup-linux-aarch64.run &amp;&amp; echo 'aa9545431d6184c5b1115d0864dacd51df030fb4f6e41c9836b6d9c0f7321f84  cbcbox-setup-linux-aarch64.run' | sha256sum -c - &amp;&amp; bash ./cbcbox-setup-linux-aarch64.run</code></pre>
             <p>The installer prompts for a user or system install and can update your shell PATH. It refuses to overwrite an existing installation; see the <a href="https://github.com/h-g-s/cbcbox/blob/master/docs/standalone.md">upgrade instructions</a>.</p>
           </details>
           <p>After installation run <code>cbcbox-cbc model.mps -solve -quit</code>. On x86-64, <code>cbcbox-cbc-haswell</code> is also available for compatible CPUs.</p>
@@ -83,8 +83,8 @@
           <h3>macOS</h3>
           <p>Choose the package for your Mac:</p>
           <div class="downloads">
-            <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.938/cbcbox-setup-macos-arm64.pkg">Apple Silicon (.pkg)</a>
-            <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.938/cbcbox-setup-macos-x86_64.pkg">Intel (.pkg; macOS 15+)</a>
+            <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.939/cbcbox-setup-macos-arm64.pkg">Apple Silicon (.pkg)</a>
+            <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.939/cbcbox-setup-macos-x86_64.pkg">Intel (.pkg; macOS 15+)</a>
           </div>
           <p>Open the downloaded package to install. It does not update your PATH; see the <a href="https://github.com/h-g-s/cbcbox/blob/master/docs/standalone.md">installation guide</a>.</p>
           <p class="notice">The packages are unsigned and not notarized. macOS Gatekeeper may block them or require explicit approval.</p>
@@ -94,7 +94,7 @@
           <h3>Windows</h3>
           <p>Windows 10 / Server 2016 or newer, x86-64.</p>
           <div class="downloads">
-            <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.938/cbcbox-2.938-setup-windows-x86_64.exe">Download Windows installer (.exe)</a>
+            <a href="https://github.com/h-g-s/cbcbox/releases/download/v2.939/cbcbox-2.939-setup-windows-x86_64.exe">Download Windows installer (.exe)</a>
           </div>
           <p>Run the installer and choose a current-user or system-wide installation. It adds Start menu shortcuts but does not update PATH. System installation requires administrator privileges.</p>
         </article>
@@ -103,11 +103,11 @@
 
     <section class="more">
       <h2>More options</h2>
-      <p><a href="https://github.com/h-g-s/cbcbox/releases/tag/v2.938">Archives, source evidence and SHA256SUMS</a> &middot;
+      <p><a href="https://github.com/h-g-s/cbcbox/releases/tag/v2.939">Archives, source evidence and SHA256SUMS</a> &middot;
         <a href="https://github.com/h-g-s/cbcbox/blob/master/docs/standalone.md">Standalone installation and upgrade guide</a> &middot;
         <a href="https://github.com/h-g-s/cbcbox#usage">Usage and Python API</a></p>
       <p>Standalone x86-64 packages include generic and Haswell builds. The default command is generic; select Haswell only on a compatible CPU. Keep each variant's libraries and headers together.</p>
-      <p>For diagnostics, see the <a href="https://github.com/h-g-s/cbcbox/blob/master/docs/debug.md">debug downloads guide</a>. Subsequent builds package debug solvers separately; the published 2.938 wheels still include their original debug builds.</p>
+      <p>For diagnostics, see the <a href="https://github.com/h-g-s/cbcbox/blob/master/docs/debug.md">debug downloads guide</a> and choose the matching <code>cbcbox-debug-*</code> archive from the 2.939 release. Debug builds are separate downloads, not included in the new Python wheels.</p>
     </section>
   </main>
   <footer>Built on <a href="https://github.com/coin-or/Cbc">COIN-OR CBC</a> &middot; <a href="https://github.com/h-g-s/cbcbox">CBC Box on GitHub</a></footer>
